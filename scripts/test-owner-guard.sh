@@ -38,6 +38,25 @@ case "$(sh 'compose -p app-dev down -v')" in *'"deny"'*) ;; *) echo "FAIL: owner
 case "$(sh 'volume rm app-dev_db-data')" in *'"deny"'*) ;; *) echo "FAIL: owner volume removal allowed"; exit 1 ;; esac
 [ -z "$(sh 'compose -p app-dev-api-0003 down -v')" ] || { echo "FAIL: a station could not clean its own stack"; exit 1; }
 [ -z "$(sh 'compose -p app-dev ps')" ] || { echo "FAIL: a read-only command was blocked"; exit 1; }
+# a free session (KITCHEN_ROLE=free) runs no kitchen step; a kitchen session still does
+free() {  # <role> <json>
+  printf '%s' "$2" | KITCHEN_ROLE=$1 KITCHENS="$t/kitchens" python3 -I "$kit/scripts/kitchen.py" guard; }
+grill='{"tool_name":"Skill","tool_input":{"skill":"kitchen:grill"},"cwd":"'$repo'"}'
+station='{"tool_name":"Agent","tool_input":{"subagent_type":"kitchen:station"},"cwd":"'$repo'"}'
+spec='{"tool_name":"Write","tool_input":{"file_path":"'$home'/specs/0005-x.md"},"cwd":"'$repo'"}'
+bash_w='{"tool_name":"Bash","tool_input":{"command":"echo x > '$home'/specs/0002.md"},"cwd":"'$repo'"}'
+for j in "$grill" "$station" "$spec" "$bash_w"; do
+  case "$(free free "$j")" in *'"deny"'*) ;; *) echo "FAIL: free session allowed $j"; exit 1 ;; esac
+  [ -z "$(free kitchen "$j")" ] || { echo "FAIL: kitchen session blocked $j"; exit 1; }
+done
+[ -z "$(free free '{"tool_name":"Skill","tool_input":{"skill":"deploy"},"cwd":"'$repo'"}')" ] || { echo "FAIL: free session blocked a non-kitchen skill"; exit 1; }
+[ -z "$(free free '{"tool_name":"Write","tool_input":{"file_path":"'$repo'/src/app/x.src"},"cwd":"'$repo'"}')" ] || { echo "FAIL: free session blocked a product write"; exit 1; }
+[ -z "$(free free '{"tool_name":"Skill","tool_input":{"skill":"kitchen:grill"},"cwd":"'$t/other'"}')" ] || { echo "FAIL: free session with no kitchen was blocked"; exit 1; }
+[ -z "$(free free '{"tool_name":"Bash","tool_input":{"command":"cat '$home'/kitchen.md 2>/dev/null"},"cwd":"'$repo'"}')" ] || { echo "FAIL: free session blocked reading the home"; exit 1; }
+prompt() { printf '%s' "$2" | KITCHEN_ROLE=$1 KITCHENS="$t/kitchens" python3 -I "$kit/scripts/kitchen.py" prompt; }
+case "$(prompt free '{"prompt":"/kitchen:grill x","cwd":"'$repo'"}')" in *'"block"'*) ;; *) echo "FAIL: typed /kitchen: allowed in a free session"; exit 1 ;; esac
+[ -z "$(prompt kitchen '{"prompt":"/kitchen:grill x","cwd":"'$repo'"}')" ] || { echo "FAIL: kitchen session blocked a typed /kitchen:"; exit 1; }
+[ -z "$(prompt free '{"prompt":"/deploy staging","cwd":"'$repo'"}')" ] || { echo "FAIL: free session blocked a non-kitchen command"; exit 1; }
 # a broken hook input never blocks
 out=$(echo 'not json' | KITCHENS="$t/kitchens" python3 -I "$kit/scripts/kitchen.py" guard); [ -z "$out" ] || { echo "FAIL: bad input blocked"; exit 1; }
 echo ok

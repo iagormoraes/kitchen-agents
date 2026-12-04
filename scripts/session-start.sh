@@ -44,6 +44,15 @@ awk '/^## Principles/{on=1; print; next} on && /^## /{exit} on' "$kit/RULES.md"
 echo
 cat "$best/kitchen.md"
 
+# A free session (started with KITCHEN_ROLE=free): one kitchen session per kitchen expedites, so this
+# one gets no order work, and none of the sections below that would prompt it (restart, clean, open handoffs).
+if [ "$KITCHEN_ROLE" = free ]; then
+  echo
+  echo "## This is a free session"
+  echo "The project's kitchen session expedites. Here: never grill, write a spec or ticket, dispatch, restart a station or run the pass. For order work, tell the owner to send it to the kitchen session."
+  exit 0
+fi
+
 # Stations still cooking: after a restart or a compaction the expediter may not know them anymore.
 cooking=$(python3 -I "$kit/scripts/kitchen.py" cooking "$best" | head -5)
 if [ -n "$cooking" ]; then

@@ -12,6 +12,10 @@
                               a path an active owner ticket owns (the owner cooks it). For Bash, it
                               denies a destructive command that names one of the kitchen's Owner
                               resources (kitchen.md "## Owner resources")
+                              A free session (KITCHEN_ROLE=free, set by whatever starts the session) is also denied every
+                              kitchen:* skill and agent, any Edit/Write in its kitchen home, and a shell
+                              command that names the home and writes
+    kitchen.py prompt         UserPromptSubmit hook: blocks a typed /kitchen:* in a free session
     kitchen.py --selftest
 
 Kitchens live in ${KITCHENS:-~/.claude/kitchens}/<name>/kitchen.md, each with a line
@@ -142,7 +146,63 @@ def owner_path(home, path):
     return None
 
 
+FREE = "KITCHEN_ROLE"   # a session started with KITCHEN_ROLE=free is free: one kitchen session expedites
+
+
+# ponytail: a word list, not a parser: it stops a session's mistake, not a command hidden in a script
+FREE_SHELL_WRITE = re.compile(r">(?!&|>?\s*/dev/null)|(?:^|[\s;|&(`])(?:tee|mv|cp|rm|rmdir|mkdir|touch|ln|install|rsync|dd|truncate|git|python3?|perl|sed\s+-i)(?=\s|$)")
+
+
+def guard_prompt(event):
+    """UserPromptSubmit: a free session never starts a kitchen skill typed as a slash command."""
+    if os.environ.get(FREE) != "free" or not find_kitchen(os.path.realpath(event.get("cwd") or os.getcwd())):
+        return None
+    if not re.match(r"\s*/kitchen:", event.get("prompt") or ""):
+        return None
+    return {"decision": "block", "reason": (
+        "This is a free session: kitchen steps run only in the project's kitchen session. "
+        "Send this command there.")}
+
+
+def guard_free(event):
+    """A free session in a kitchen never runs a kitchen step: no kitchen skill or agent, no write in the home."""
+    if os.environ.get(FREE) != "free":
+        return None
+    k = find_kitchen(os.path.realpath(event.get("cwd") or os.getcwd()))
+    if not k:
+        return None
+    tool, ti = event.get("tool_name"), event.get("tool_input") or {}
+    what = None
+    if tool == "Skill" and str(ti.get("skill", "")).startswith("kitchen:"):
+        what = f"the skill {ti['skill']}"
+    elif tool in ("Agent", "Task") and str(ti.get("subagent_type", "")).startswith("kitchen:"):
+        what = f"the agent {ti['subagent_type']}"
+    elif tool == "Bash":
+        command = ti.get("command") or ""
+        home = os.path.realpath(k[0])
+        named = home in command or k[0] in command or (os.path.realpath(event.get("cwd") or "") + "/").startswith(home + "/")
+        if named and FREE_SHELL_WRITE.search(command):
+            what = "a shell write in the kitchen home"
+    elif tool in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
+        path = ti.get("file_path") or ti.get("notebook_path") or ""
+        cwd = os.path.realpath(event.get("cwd") or os.getcwd())
+        if path and (os.path.realpath(os.path.join(cwd, path)) + "/").startswith(os.path.realpath(k[0]) + "/"):
+            what = f"a write in the kitchen home ({path})"
+    if not what:
+        return None
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": (
+            f"This is a free session ({FREE}=free): {what} is order work, and only the project's kitchen "
+            "session expedites. Tell the owner to send it to the kitchen session."),
+    }}
+
+
 def guard(event):
+    free = guard_free(event)
+    if free:
+        return free
     if event.get("tool_name") == "Bash":
         return guard_command(event)
     if event.get("tool_name") not in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
@@ -285,9 +345,9 @@ def main(argv):
             print(f"repo outside the kitchen's Root: {p}")
         print("kitchen check: " + ("fail" if bad else "ok"))
         return 1 if bad else 0
-    if argv[1:] == ["guard"]:
+    if argv[1:] in (["guard"], ["prompt"]):
         try:
-            out = guard(json.load(sys.stdin))
+            out = (guard if argv[1] == "guard" else guard_prompt)(json.load(sys.stdin))
         except Exception:
             return 0          # a broken guard must never block every edit
         if out:

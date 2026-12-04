@@ -22,6 +22,9 @@ expect "$t/ws"            "## Principles"      # the brief carries the principle
 mkdir -p "$t/kitchens/game/orders/0004-web" "$t/wtc"; git -C "$t/wtc" init -q
 printf -- '- **Worktree:** `%s`: your only working directory\n' "$t/wtc" > "$t/kitchens/game/orders/0004-web/ticket.md"
 expect "$t/ws"            "0004-web: idle"
+out=$(KITCHEN_ROLE=free CLAUDE_PROJECT_DIR=$t/ws CLAUDE_PLUGIN_ROOT=$kit KITCHENS=$t/kitchens sh "$kit/scripts/session-start.sh")
+case "$out" in *"This is a free session"*) ;; *) echo "FAIL: a free session got no notice"; exit 1 ;; esac
+case "$out" in *"0004-web"*) echo "FAIL: a free session was told to restart a station"; exit 1 ;; esac
 printf -- '- **Status:** done\n' > "$t/kitchens/game/orders/0004-web/plate.md"
 out=$(CLAUDE_PROJECT_DIR=$t/ws CLAUDE_PLUGIN_ROOT=$kit KITCHENS=$t/kitchens sh "$kit/scripts/session-start.sh")
 case "$out" in *"0004-web"*) echo "FAIL: a finished station was listed"; exit 1 ;; esac

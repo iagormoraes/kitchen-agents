@@ -84,7 +84,8 @@ Tickets and agent prompts carry these as absolute paths.
 | Role | Who | Does | Never |
 | --- | --- | --- | --- |
 | Owner | the human | brings the plan, answers the grill, approves the spec, tastes at the pass; **cooks a `Station: owner` ticket when they ask** (`kitchen:line`, the AI as sous-chef) | is asked a question a run can answer |
-| Expediter | the main session | grills, writes the spec and tickets, dispatches, reviews, decides rounds, hands off | edits code a station owns while it cooks |
+| Expediter | the main session; one per kitchen | grills, writes the spec and tickets, dispatches, reviews, decides rounds, hands off | edits code a station owns while it cooks |
+| Free session | any other session in the kitchen's root, started with `KITCHEN_ROLE=free` | reads, talks, works outside the kitchen's steps | runs a `kitchen:*` skill or agent, or writes in `$KITCHEN_HOME` (the guard denies it) |
 | Station | a permanent profile `$KITCHEN_HOME/stations/<name>/station.md` (from `templates/station.md`) + one **fresh** `kitchen:station` run per ticket | builds, tests, documents, commits on its branch, reports | asks a question, writes outside its `Owns`, merges, pushes |
 | Taster | `kitchen:taster` | dry-runs a ticket before cooking: lists every question it would need to ask | writes anything |
 | Reviewer | `kitchen:reviewer` | reviews one branch against ticket and spec, writes the verdict | edits code |
