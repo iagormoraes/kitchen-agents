@@ -28,9 +28,11 @@ flowchart TD
     end
     EXPEDITE --> S1 & S2
     S1 & S2 --> OWN["ownership check"]
-    OWN --> REVIEW{"kitchen:reviewer + kitchen:adversary<br/>verdict clean, attacks held?"}
-    REVIEW -- "Act on or a proven attack (max 2 fix rounds)" --> COOK
-    REVIEW -- "clean" --> OUT["one handoff branch per repo, at once<br/>(your project ships it its own way)"]
+    OWN --> REVIEW{"kitchen:reviewer<br/>verdict clean?"}
+    OWN --> ATTACK["kitchen:adversary<br/>one sweep, at most 30 min"]
+    REVIEW -- "Act on (max 2 fix rounds)" --> COOK
+    REVIEW -- "clean" --> OUT
+    ATTACK -. "findings as evidence, never a round" .-> OUT["one handoff branch per repo, at once<br/>(your project ships it its own way)"]
     OUT --> PASS{{"The pass: the kitchen switches the owner's folder<br/>to the handoff branch, the owner tastes"}}
     PASS -- "approved" --> RETRO["kitchen:retro<br/>every miss becomes a check"]
     PASS -- "changes" --> NEXT["next order, stacked on the handoff"]

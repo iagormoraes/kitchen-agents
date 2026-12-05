@@ -89,7 +89,7 @@ Tickets and agent prompts carry these as absolute paths.
 | Station | a permanent profile `$KITCHEN_HOME/stations/<name>/station.md` (from `templates/station.md`) + one **fresh** `kitchen:station` run per ticket | builds, tests, documents, commits on its branch, reports | asks a question, writes outside its `Owns`, merges, pushes |
 | Taster | `kitchen:taster` | dry-runs a ticket before cooking: lists every question it would need to ask | writes anything |
 | Reviewer | `kitchen:reviewer` | reviews one branch against ticket and spec, writes the verdict | edits code |
-| Adversary | `kitchen:adversary` | attacks one branch through the door before merge, on its own worktree, port and data; reports only what a run proved | edits code, touches anything outside this machine |
+| Adversary | `kitchen:adversary` | attacks one branch through the door once per order, in at most 30 minutes, on its own worktree, port and data; reports every finding a run proved, as evidence for the owner | edits code, touches anything outside this machine, sends work back |
 
 ## Flow of one order
 
@@ -102,7 +102,7 @@ Tickets and agent prompts carry these as absolute paths.
 | 5. Approve | owner | | approves spec + ownership map together, asks for changes, or rejects |
 | 6. Cook | stations, in parallel | `expedite` | branches, `plate.md`, evidence |
 | 7. Review and attack | reviewer, adversary | `expedite` | `verdict-<sha>.md`, and `attack-<sha>.md` when the ticket has an attack surface |
-| 8. Round or out | expediter | `expedite` | a fix round (at most 2), or out: one handoff branch per repo at once, never pushed or merged by the kitchen |
+| 8. Round or out | expediter | `expedite` | a fix round for the review's findings (at most 2), or out: one handoff branch per repo at once, never pushed or merged by the kitchen. Attack findings never make a round: they go to the owner |
 | 9. Pass | owner | `expedite` | the expediter switches the owner's folder to the handoff branch, the owner runs the dev command and tastes; the verdict goes to `$ORDERS/<NNNN>-handoff/tasted` |
 | 10. Retro | expediter | `retro` | each gate and owner correction becomes a grill question or a check |
 
@@ -346,6 +346,10 @@ A question whose answer can be observed by running something is not the owner's:
 
 - A verdict with "Act on" findings, or a failed ownership check, sends a **fresh** station run
   with the ticket, the plate and the verdict. Never resume an old run: resumed runs drop directives.
+- **The attack is evidence, not a round.** One sweep per order, in parallel with the first review,
+  at most 30 minutes, never repeated after a fix. Every proven finding goes to the owner with the
+  handoff; the owner's own flow decides what happens to it (an issue, a next order, nothing). The
+  kitchen never fixes an attack finding on its own.
 - **At most 2 fix rounds per ticket.** Still failing after round 2 means the ticket or the spec is
   wrong: the expediter stops and brings the owner a re-spec, not a round 3.
 - **A failure the order didn't cause is not its round.** A scenario the order did not touch that
@@ -384,7 +388,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | Owner command defaults work on the owner's machine | grill line 15 checks each default is free; `expedite` runs each owner command once with no argument before the pass |
 | The product never knows about the kitchen; owner commands need no argument | `agents/taster.md` and the verdict's "Kitchen leak" and "Owner commands" lenses; the expediter reads every product diff for kitchen terms before the review |
 | A project session never changes the plugin | the guard hook (`scripts/kitchen.py guard`) denies edits inside the plugin from any session a kitchen covers; `scripts/test-owner-guard.sh` |
-| Every change to the attack surface is attacked before merge | `kitchen:adversary` writes `attack-<sha>.md`; a proven finding is a fix round with a test that runs the attack. Replayed blind on 4 real bugs a reviewer had caught: found 3 (2026-11-08); the miss, a two-step stored-input delete, became an attack class |
+| Every change to the attack surface is attacked before merge | `kitchen:adversary` writes `attack-<sha>.md` in one sweep of at most 30 minutes; every proven finding goes to the owner with its run, never a round. Replayed blind on 4 real bugs a reviewer had caught: found 3 (2026-11-08); the miss, a two-step stored-input delete, became an attack class |
 | No kitchen word or spec id in the product | `scripts/leak-check.py --spec`: by the station before hand-back, by the expediter on every branch before review, `--all` on the whole product before every handoff (catches what earlier orders left), `--message` on the handoff commit message, branch name and summary; new file paths too (an order number in a scenario name); `scripts/test-leak-check.sh` |
 | Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked and squash-merged branches |
 | A new session knows the open handoffs and their verdicts | `handoff.py open` in the session-start brief; `scripts/test-session-start.sh` (listed while open, gone once squash-merged); `handoff.py --selftest` (the verdict shown, a rejected handoff dropped and never stacked on) |

@@ -1,8 +1,11 @@
 # Attack <order id> @ <sha>
 
 <!-- Written by kitchen:adversary. Save as $ORDERS/<order id>/attack-<sha>.md, <sha> = the branch's
-     last commit. A later commit gets a new report that re-attacks every earlier finding and what
-     the fix changed.
+     last commit. One report per order: there is no re-attack after a fix. It is evidence for the
+     owner, never a fix round: what to do with a finding is the owner's call.
+
+     The limit is 30 minutes. Go wide before deep (every class once, then dig where it broke), write
+     this file as you go, and wrap every command in `timeout`.
 
      Method:
      1. List the surface: the spec's Attack surface rows the branch touches, then every entry point
@@ -51,12 +54,15 @@
 ## Proven findings
 
 <Each one breaks the spec, loses or leaks data, or lets a caller do what it must not. Ordered by
-severity. All proven findings are "Act on" for the expediter.>
+severity. Critical: leaks a secret or data, runs code, loses data, or lets a caller act as another.
+High: a realistic input breaks a spec rule. Medium: only crafted input breaks it (a hang, a slow
+path, memory).>
 
 ### F1 · <short title>
 
 - **Severity:** critical | high | medium
 - **Class:** <attack class>
+- **On the base too:** yes (it was there before this order) | no (this order brought it) | not tried
 - **Where:** `<file>:<line>` or `<entry point>`
 - **Run:** `<the exact command or script>`
 - **Output:** <what it printed or did>
@@ -70,4 +76,5 @@ proof the surface was attacked, not skimmed.>
 ## Untested
 
 <Each attack you could not run here (needs the internet, a real third-party account, production),
-with the reason. These become questions for the owner, not findings.>
+with the reason, including "time limit" for a class the 30 minutes didn't reach. These become
+questions for the owner, not findings.>

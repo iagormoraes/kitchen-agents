@@ -90,13 +90,18 @@ evidence, not only summaries.
    order id, the station worktree, branch and base sha, the ticket, the spec, the plate, `$KITCHEN`,
    and the verdict path to write (`$ORDERS/<id>/verdict-<sha>.md`); for a re-review, the previous
    verdict. Agents don't get the session-start brief: a path you don't pass, they can't resolve.
-   **Attack, in parallel with the review**, whenever the ticket's **Attack surface** isn't "none"
-   or the branch adds a dependency: make a detached worktree of the station's branch
+   **Attack once, in parallel with the first review**, whenever the ticket's **Attack surface**
+   isn't "none" or the branch adds a dependency. There is no re-attack after a fix round. Make a
+   detached worktree of the station's branch
    (`git -C <repo> worktree add --detach $WORKTREES/<id>-attack/<repo name> <sha>`), then
    `Agent` with `subagent_type: kitchen:adversary`, giving it, all absolute: the order id, that
    worktree and the base sha, the ticket, the spec, the plate, `$KITCHEN`, a free port, a scratch
    folder under `$ORDERS/<id>/evidence/`, and the report path (`$ORDERS/<id>/attack-<sha>.md`).
-   Remove the worktree after. A ticket with no surface skips it; say so in the pass.
+   **It has 30 minutes.** Not done at 35 minutes from its start: stop it, kill the processes it
+   started (by PID, from its scratch folder), and take the report file as it stands, adding
+   `**Stopped at the time limit.**` under its Result. Remove the worktree after. A ticket with no
+   surface skips it; say so in the pass. **The attack never decides a round:** its findings are
+   evidence for the owner (§5, §7), whatever their severity.
 5. Merge the station branches of the order into `order/<NNNN>` **of their own repo** when their
    verdicts are clean (one order branch per repo touched; disjoint `Owns` means no conflicts; a
    conflict is an ownership bug: stop and tell the owner). Merge in a **temporary worktree**
@@ -111,9 +116,10 @@ evidence, not only summaries.
 
 | State | Action |
 | --- | --- |
-| Verdict clean, attack report "held" (or no surface), every 🤖 row passes at a verified level, ownership check passes, the full suite passes on `order/<NNNN>` | hand off (§5) |
+| Verdict clean, the attack report written (or no surface), every 🤖 row passes at a verified level, ownership check passes, the full suite passes on `order/<NNNN>` | hand off (§5) |
 | The full suite fails on a scenario this order did not touch | run that scenario on the base commit (detached worktree). Fails there too: pre-existing, listed in the pass, not a round. Passes there: this order broke it, a fix round |
-| "Act on" findings or proven attack findings, fix round 1 or 2 | a **fresh** station run: ticket + plate + verdict + attack report. Only "Act on" and proven findings go back, each fixed with a test that runs the attack and fails on the old code. The re-review and a re-attack cover the new commit |
+| "Act on" findings, fix round 1 or 2 | a **fresh** station run: ticket + plate + verdict. Only "Act on" findings go back, each fixed with a test that fails on the old code. The re-review covers the new commit; the attack is not run again |
+| Proven attack findings, any severity | never a round. They go to the owner in the handoff and the pass, with the report path. The owner's own flow decides what happens to them |
 | Still "Act on" after fix round 2 | stop. The ticket or spec is wrong. Bring the owner a re-spec proposal |
 | A 🤖 row only `build-only` or `blocked` | a fix round, unless the plate proves no tool can reach it: then it becomes a 👤 row |
 | "Consider" or "Noted" only | hand off. List them in the pass, don't cook them |
@@ -175,7 +181,10 @@ next order stacked on it, never a fix round.
 
 **Hand over in one message:** each repo's handoff branch, its base, and the summary path, so the
 project's own flow can take it from there, now or after the pass, by its own rule:
-`<repo>: <branch> on <base> · $ORDERS/<NNNN>-handoff/<repo name>/summary.md`. Then go straight on
+`<repo>: <branch> on <base> · $ORDERS/<NNNN>-handoff/<repo name>/summary.md`, then one line for the
+attack: `attack: <held | broken: <n> findings (critical <n>, high <n>, medium <n>) | not run: no
+surface> · $ORDERS/<id>/attack-<sha>.md`, adding `· later commits not attacked: <shas>` when a fix
+round came after it. Then go straight on
 to §6: the project's flow and the pass run side by side.
 
 ## 6. Set the table: the kitchen switches the branch
@@ -228,6 +237,7 @@ commands, with no argument>` there and open `<url>`. Nothing is in `<home branch
 **Full suite:** <N scenarios passed on `<handoff branch>`> · pre-existing failures: <scenario: one line each, or "none">
 **Gates waiting on you:** <each: question, options, default taken> or "none"
 **Consider (not done):** <one line each> or "none"
+**Attack (evidence, nothing was sent back):** <held, or each finding: severity, one line, on the base too or not> · `<report path>` · or "no surface"
 **Next orders born during cooking:** <one line each> or "none"
 
 Approve, ask for changes, or reject. (Handed off as `<handoff branch>` in: <each repo touched>,
