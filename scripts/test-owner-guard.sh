@@ -23,6 +23,19 @@ expect allow Read  "$repo/src/lib/store.src"            # reading is always fine
 expect allow Edit  "$t/other/x.src" "$t/other"          # no kitchen covers it
 touch "$o/takeover";  expect allow Edit "$repo/src/lib/store.src"; rm "$o/takeover"
 printf -- '- **Status:** done\n' > "$o/plate.md"; expect allow Edit "$repo/src/lib/store.src"; rm "$o/plate.md"
+# the owner ticket holds in every worktree of its repo (the owner may cook in any), not in station worktrees
+export GIT_AUTHOR_NAME=t GIT_AUTHOR_EMAIL=t@t GIT_COMMITTER_NAME=t GIT_COMMITTER_EMAIL=t@t
+gr="$t/g/app"; gh="$t/kitchens/g"; mkdir -p "$gh/orders/0003-owner" "$gr/src/lib"; touch "$gr/src/lib/.keep"
+git init -q -b main "$gr"; git -C "$gr" add .; git -C "$gr" commit -qm init
+printf -- '- **Root:** `%s`\n' "$gr" > "$gh/kitchen.md"
+printf -- '- **Station:** owner\n- **Repo:** `%s`\n- **Owns (may write):** `src/lib/`\n' "$gr" > "$gh/orders/0003-owner/ticket.md"
+git -C "$gr" worktree add -q -b a "$t/g/app-a"; git -C "$gr" worktree add -q -b b "$gr/.claude/worktrees/b"
+git -C "$gr" worktree add -q -b c "$gh/worktrees/0004-api/app"
+expect deny  Write "$gr/src/lib/x.src" "$gr"
+expect deny  Write "$t/g/app-a/src/lib/x.src" "$t/g/app-a"                 # a worktree kept outside the root
+expect deny  Write "$gr/.claude/worktrees/b/src/lib/x.src" "$gr"           # claude --worktree
+expect allow Write "$t/g/app-a/src/app/x.src" "$t/g/app-a"                 # not the owner's path
+expect allow Write "$gh/worktrees/0004-api/app/src/lib/x.src" "$gr"        # a station's own worktree
 # the plugin itself: a project session (a kitchen covers its folder) never edits it
 mkdir -p "$t/plugin/skills"
 kit() { printf '{"tool_name":"Edit","tool_input":{"file_path":"%s/plugin/skills/x.md"},"cwd":"%s"}' "$t" "$1" |

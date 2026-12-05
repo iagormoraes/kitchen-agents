@@ -164,7 +164,16 @@ def clean_order(home, number):
 
 
 def clean(home, number=None):
-    """Clean every delivered order not yet cleaned (or just `number`). Returns the summary lines."""
+    """Clean every delivered order not yet cleaned (or just `number`). Returns the summary lines.
+    One at a time: every session start runs it, and sessions in many worktrees start together."""
+    import fcntl
+    os.makedirs(os.path.join(home, "orders"), exist_ok=True)
+    with open(os.path.join(home, "orders", ".clean-lock"), "a") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        return _clean(home, number)
+
+
+def _clean(home, number):
     import time
     out = []
     if number:

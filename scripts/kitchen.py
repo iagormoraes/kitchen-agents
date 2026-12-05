@@ -31,6 +31,7 @@ import importlib.util
 import json
 import os
 import re
+import subprocess
 import sys
 
 sys.dont_write_bytecode = True   # importing ownership-check.py must not leave a __pycache__ behind
@@ -41,7 +42,36 @@ oc = importlib.util.module_from_spec(_spec)
 _spec.loader.exec_module(oc)
 
 
+def checkout_of(folder):
+    """(worktree top, main checkout) of the git worktree holding <folder>, or None. A linked worktree
+    (git worktree add, claude --worktree) has a top other than the main checkout."""
+    d = os.path.realpath(folder)
+    while d != "/" and not os.path.isdir(d):
+        d = os.path.dirname(d)
+    try:
+        out = subprocess.run(["git", "-C", d, "rev-parse", "--path-format=absolute", "--show-toplevel",
+                              "--git-common-dir"], capture_output=True, text=True, timeout=5)
+    except (OSError, subprocess.TimeoutExpired):
+        return None
+    lines = out.stdout.splitlines()
+    if out.returncode or len(lines) < 2 or os.path.basename(lines[1].rstrip("/")) != ".git":
+        return None
+    return os.path.realpath(lines[0]), os.path.realpath(os.path.dirname(lines[1].rstrip("/")))
+
+
 def find_kitchen(folder, base=None):
+    """(kitchen home, root) for <folder>: the longest Root holding it, else the one holding the main
+    checkout of the git worktree it is in (a worktree of the project kept anywhere), else None."""
+    found = _root_match(folder, base)
+    if found:
+        return found
+    checkout = checkout_of(folder)
+    if checkout and checkout[0] != checkout[1]:
+        return _root_match(checkout[1], base)
+    return None
+
+
+def _root_match(folder, base=None):
     base = base or os.environ.get("KITCHENS") or os.path.expanduser("~/.claude/kitchens")
     folder = os.path.realpath(folder).rstrip("/") + "/"
     best = (None, "")
@@ -135,12 +165,21 @@ def active_owner_tickets(home):
 
 
 def owner_path(home, path):
-    """The order id whose owner ticket owns <path>, or None."""
+    """The order id whose owner ticket owns <path>, or None. The ticket's paths hold in every worktree
+    of its repo (the owner may cook in any), except the kitchen's own station worktrees."""
     path = os.path.realpath(path)
-    for order, repo, owns, excl in active_owner_tickets(home):
-        if not (path + "/").startswith(repo + "/"):
+    under = lambda p, root: (p.rstrip("/") + "/").startswith(root.rstrip("/") + "/")
+    tickets = list(active_owner_tickets(home))
+    checkout = checkout_of(os.path.dirname(path)) if tickets else None
+    for order, repo, owns, excl in tickets:
+        if checkout and checkout[1] == repo:
+            if under(checkout[0], os.path.join(os.path.realpath(home), "worktrees")):
+                continue
+            rel = os.path.relpath(path, checkout[0])
+        elif under(path, repo):
+            rel = os.path.relpath(path, repo)
+        else:
             continue
-        rel = os.path.relpath(path, repo)
         if oc.owned(rel, oc.relative_to_repo(owns, repo)) and not oc.owned(rel, oc.relative_to_repo(excl, repo)):
             return order
     return None

@@ -107,7 +107,10 @@ One machine holds many kitchens, one per workspace or project:
 ```
 
 Every session started in a kitchen's root, or any folder below it, gets that kitchen. The deepest
-root wins, so a project inside a workspace can have its own kitchen.
+root wins, so a project inside a workspace can have its own kitchen. A session in a git worktree of
+a repo under the root (`claude --worktree`, or one kept anywhere else) gets the same kitchen, and an
+owner ticket's paths are guarded in every worktree. Sessions can run in many worktrees at once: one
+of them expedites, the others start with `KITCHEN_ROLE=free` (see `RULES.md`, Roles).
 
 ## Scripts
 

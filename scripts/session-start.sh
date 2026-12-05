@@ -4,7 +4,8 @@
 # (the lookup lives in kitchen.py, shared with the owner guard):
 #   ${KITCHENS:-~/.claude/kitchens}/<name>/kitchen.md   with a line   - **Root:** `<absolute path>`
 # The session belongs to the kitchen whose root is the longest match for its folder, so a session
-# started in a subfolder of a workspace still gets the workspace's kitchen.
+# started in a subfolder of a workspace still gets the workspace's kitchen, and so does a session in a
+# git worktree of a repo under the root, wherever the worktree is kept.
 # Match: print a short brief (paths, the principles, kitchen.md). No match: one line offering
 # kitchen:setup. It writes nothing but one thing: the leftovers of orders already merged (evidence,
 # logs, media, worktrees) are removed from the kitchen home (handoff.py clean). Output stays small:
@@ -23,6 +24,11 @@ fi
 # The real path: a kitchens folder behind a symlink still gives every tool the folder it writes to.
 best=$(cd "$best" && pwd -P)
 
+# A session in a worktree of the repo kept outside the root (kitchen.py finds it through git) is told so.
+where=""
+case "$(cd "$dir" && pwd -P)/" in "$best_root"/*) ;; *) where="This session runs in a worktree of the kitchen's repo, outside its root: \`$dir\`.
+" ;; esac
+
 cat <<INFO
 # Kitchen "$(basename "$best")" loaded for this session
 
@@ -34,7 +40,7 @@ cat <<INFO
 | ORDERS | \`$best/orders\` |
 | WORKTREES | \`$best/worktrees\` |
 
-Before any kitchen step (grill, spec, tickets, dispatch, review, retro), read the full rules in
+${where}Before any kitchen step (grill, spec, tickets, dispatch, review, retro), read the full rules in
 \`$kit/RULES.md\`. They are not loaded here: they are too long for the session start.
 
 INFO

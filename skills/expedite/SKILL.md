@@ -188,7 +188,10 @@ every branch move is yours. For each repo touched, in the owner's main checkout:
    files, and taste from the screenshots until they commit or clear them.
 2. Note the branch it is on now (`git -C <repo> branch --show-current`): the **home branch**.
 3. `git -C <repo> switch <handoff branch>`, then the station profile's install step when the
-   lockfile differs from the home branch (the project's own install command).
+   lockfile differs from the home branch (the project's own install command). If git refuses
+   because the branch is already used by another worktree (`git worktree list` names it), switch
+   nothing and never force: the owner tastes in that worktree. Name it in the pass message instead
+   of "your folder".
 4. Tell the owner, in the pass message, that the folder is now on the handoff branch.
 
 Before the pass message, **check each owner command on its defaults, leaving the owner's machine
@@ -235,8 +238,9 @@ one commit each, on `<base>`. The kitchen never pushes or merges: your project's
 
 Write the verdict, one word, to `$ORDERS/<NNNN>-handoff/tasted`: `approved`, `changes` or
 `rejected`. The project's flow reads it there, from this session or a new one (the session-start
-brief shows it next to each open handoff). Then, in each repo, `switch` the owner's folder back to
-the home branch and run the install step, so the folder is as the owner left it.
+brief shows it next to each open handoff). Then, in each repo where §6 switched it, `switch` the
+owner's folder back to the home branch and run the install step, so the folder is as the owner left
+it. A worktree the owner tasted in is theirs: leave it.
 
 - **Approved:** run the `retro` skill.
 - **Changes** (a 👤 row failed, a gate answered differently from the default taken, or a spec
