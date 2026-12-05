@@ -334,16 +334,16 @@ def selftest():
     KIT = kit_before
     # Bash: a destructive command naming an owner resource is denied; the station's own names pass
     open(os.path.join(home, "kitchen.md"), "a").write(
-        "\n## Owner resources\n\n- **Names:** `adserver-neo`, `adserver-neo_*`\n- **Folders:** `~/data/owner-app`\n")
+        "\n## Owner resources\n\n- **Names:** `shop-app`, `shop-app_*`\n- **Folders:** `~/data/owner-app`\n")
     sh = lambda c: guard({"tool_name": "Bash", "tool_input": {"command": c}, "cwd": repo})
     denied = lambda c: (sh(c) or {}).get("hookSpecificOutput", {}).get("permissionDecision") == "deny"
-    assert denied("docker compose -p adserver-neo down -v")                    # the G1 class
-    assert denied("COMPOSE_PROJECT_NAME=adserver-neo deploy/dev.sh down --volumes")
-    assert denied("docker volume rm adserver-neo_postgres-data")
+    assert denied("docker compose -p shop-app down -v")                    # the G1 class
+    assert denied("COMPOSE_PROJECT_NAME=shop-app deploy/dev.sh down --volumes")
+    assert denied("docker volume rm shop-app_postgres-data")
     assert denied("rm -rf ~/data/owner-app")
-    assert not denied("docker compose -p adserver-neo-ops-0003 down -v")       # a station's own stack
-    assert not denied("docker compose -p adserver-neo ps")                     # not destructive
-    assert not denied("rm -rf /tmp/scratch/adserver-neo-check")                # not an owner name
+    assert not denied("docker compose -p shop-app-ops-0003 down -v")       # a station's own stack
+    assert not denied("docker compose -p shop-app ps")                     # not destructive
+    assert not denied("rm -rf /tmp/scratch/shop-app-check")                # not an owner name
     # cooking: a ticket with a live worktree and no done plate is cooking; a done plate is not
     wt = os.path.join(t, "wt-0003"); os.makedirs(wt)
     o3 = os.path.join(home, "orders", "0003-api"); os.makedirs(o3)

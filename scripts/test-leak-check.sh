@@ -8,7 +8,7 @@ cd "$t"; git init -q -b main; echo "# app" > README.md; git add .; git commit -q
 expect() { set +e; $chk "$t" "$base" HEAD $2 >/dev/null 2>&1; got=$?; set -e; [ "$got" = "$1" ] || { echo "FAIL: $3 gave $got, want $1"; exit 1; }; }
 echo "Counts are summed per hour." >> README.md; git commit -qam clean
 expect 0 "" "clean product text"
-echo "Run the station's check tool first." >> README.md; git commit -qam leak     # the adserver case
+echo "Run the station's check tool first." >> README.md; git commit -qam leak     # a station tool named in the product
 expect 1 "" "a station word in the docs"
 expect 0 "--allow station" "the same word allowed as the product's domain"
 git commit -q --allow-empty -m none; expect 1 "" "the hit stays visible on later commits"
