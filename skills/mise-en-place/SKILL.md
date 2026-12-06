@@ -54,7 +54,8 @@ First pick each repo's **base**, so this order never collides with an open one (
 `RULES.md` "Handoff"): `python3 $KITCHEN/scripts/handoff.py base <repo> <home branch> $ORDERS
 <this order's tickets for that repo>`. It prints the home branch, or the handoff branch to stack
 on; exit 3 means two open handoffs overlap this order and neither builds on the other, so the order
-waits (say so in the approval message, with the branches it waits for). A ticket whose Owns
+waits (say so in the approval message, with the branches it waits for; an order approved in
+advance parks instead, `RULES.md` "An order approved in advance"). A ticket whose Owns
 overlap a ticket still cooking in another order waits too. The base goes in each ticket and, as
 **Builds on**, in the handoff.
 
@@ -67,7 +68,8 @@ spec path. It returns `facts: N · decisions: N`. Save each answer, unchanged, t
 `$ORDERS/<id>/taster-<round>.md`: the retro counts them.
 
 - **Fact:** add it to the ticket (a path, a command, a value, a permission).
-- **Decision:** back to `grill` for that branch, then into the spec and the ticket.
+- **Decision:** back to `grill` for that branch, then into the spec and the ticket (an order
+  approved in advance parks on it).
 - **Answer the cause, not the instance.** When a question is a detail the policies should have
   settled, fix the policy, not the one detail. Never answer a detail by prescribing *how* to build
   it: the ticket says what must be true, the station decides how.
@@ -95,3 +97,6 @@ the real thing at the pass, right after it is handed off."**
 The owner approves, asks for changes (back to the step that owns the change), or rejects. A
 rejection deletes the worktrees and branches made for the taster.
 Approved = the order is frozen. Then run the `expedite` skill.
+
+**A plan approved in advance** shows nothing and waits for nothing: write
+`**Approved:** in advance by the owner, <date> (the plan)` in the spec, then run `expedite` at once.

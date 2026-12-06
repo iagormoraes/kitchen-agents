@@ -120,7 +120,7 @@ evidence, not only summaries.
 | The full suite fails on a scenario this order did not touch | run that scenario on the base commit (detached worktree). Fails there too: pre-existing, listed in the pass, not a round. Passes there: this order broke it, a fix round |
 | "Act on" findings, fix round 1 or 2 | a **fresh** station run: ticket + plate + verdict. Only "Act on" findings go back, each fixed with a test that fails on the old code. The re-review covers the new commit; the attack is not run again |
 | Proven attack findings, any severity | never a round. They go to the owner in the handoff and the pass, with the report path. The owner's own flow decides what happens to them |
-| Still "Act on" after fix round 2 | stop. The ticket or spec is wrong. Bring the owner a re-spec proposal |
+| Still "Act on" after fix round 2 | stop. The ticket or spec is wrong. Bring the owner a re-spec proposal (approved in advance: park it with that proposal, `RULES.md`) |
 | A 🤖 row only `build-only` or `blocked` | a fix round, unless the plate proves no tool can reach it: then it becomes a 👤 row |
 | "Consider" or "Noted" only | hand off. List them in the pass, don't cook them |
 
@@ -188,6 +188,10 @@ round came after it. Then go straight on
 to §6: the project's flow and the pass run side by side.
 
 ## 6. Set the table: the kitchen switches the branch
+
+**An order approved in advance** skips this section: switch nothing, and send §7 as information
+with "Your folder is ready" replaced by `Taste it on <handoff branch> when you like.`. Then run the
+`retro` skill at once, without waiting for a verdict (`RULES.md` "An order approved in advance").
 
 The owner never runs git. They taste in their own folder with the project's usual dev command;
 every branch move is yours. For each repo touched, in the owner's main checkout:

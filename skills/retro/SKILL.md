@@ -93,7 +93,8 @@ because it changes the product.
    `$ORDERS/<order id>-lessons-handoff/<repo name>/` (`branch`, `commit`, a short `summary.md`),
    so the brief lists it and the project's own flow ships it. Merging it is the owner's go: no
    question now. No project lesson: no branch.
-4. **Wait for the owner's go** on anything that:
+4. **Wait for the owner's go** (for an order approved in advance: list it as `needs the owner` and
+   go on, never wait) on anything that:
    - loosens a bar: a leak-check allow, a removed or weakened check, a relaxed rule;
    - changes the product, its dependencies, the owner's data or a deploy;
    - is a decision only the owner can make (product, taste, money, risk).

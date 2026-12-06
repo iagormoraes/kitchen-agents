@@ -99,7 +99,7 @@ Tickets and agent prompts carry these as absolute paths.
 | 2. Grill | expediter + owner | `grill` | decisions, policies, out of scope, all settled. A plan that is already a complete spec is recorded, not asked: no grill stop, its summary goes into the approval |
 | 3. Spec | expediter | `menu` | `$KITCHEN_HOME/specs/NNNN-<slug>.md` |
 | 4. Tickets + dry run | expediter + taster | `mise-en-place` | `$ORDERS/<id>/ticket.md` per station, zero taster questions |
-| 5. Approve | owner | | approves spec + ownership map together, asks for changes, or rejects |
+| 5. Approve | owner | | approves spec + ownership map together, asks for changes, or rejects. A plan approved in advance skips this stop ("An order approved in advance") |
 | 6. Cook | stations, in parallel | `expedite` | branches, `plate.md`, evidence |
 | 7. Review and attack | reviewer, adversary | `expedite` | `verdict-<sha>.md`, and `attack-<sha>.md` when the ticket has an attack surface |
 | 8. Round or out | expediter | `expedite` | a fix round for the review's findings (at most 2), or out: one handoff branch per repo at once, never pushed or merged by the kitchen. Attack findings never make a round: they go to the owner |
@@ -111,6 +111,25 @@ itself on `fix/<slug>`, in a worktree (never in the owner's folder), runs the ch
 verdict written to `$ORDERS/<date>-<name>/verdict-<sha>.md`. No ticket, no grill.
 
 **After approval the order is frozen.** New owner input during cooking becomes the next order.
+
+### An order approved in advance
+
+A plan that says **"Approved in advance by the owner"** (with a date) was approved before the kitchen
+saw it: the owner's own flow queued it to be built without them. **The kitchen never waits on the
+owner for it**, from the grill to the handoff. Wherever a step would ask the owner and wait, it ends
+the order instead and returns why:
+
+| A step would… | Instead |
+| --- | --- |
+| ask a decision the plan leaves open (grill, or a taster decision) | **park**: return each open decision with its options and a recommended default, and stop. The spec gets `Status: parked`; the worktrees made for the taster are removed |
+| show the owner the approval (`mise-en-place` §5) | record it: `**Approved:** in advance by the owner, <date> (the plan)` in the spec, then `expedite` at once |
+| wait for an open handoff to land (`handoff.py base` exit 3) | **park** with the branches it waits for |
+| stop after fix round 2, or on any other stop | **park** with the reason and what would unblock it; the branches stay as they are |
+| switch the owner's folder and wait for a verdict at the pass | hand off, send the pass message as information, switch nothing. A verdict the owner gives later is recorded as usual |
+| wait for the owner's go in the retro | run the retro right after the handoff; what needs the owner's go is listed, not waited for |
+
+Parking ends the order and the turn, never the session: what happens to a parked order is the owner's
+flow's call. Details a station can settle stay the station's (simplest option, logged in the plate).
 It never reaches a station that is already cooking.
 
 ## Principles

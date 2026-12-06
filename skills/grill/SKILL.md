@@ -18,7 +18,9 @@ anything, run the checklist (§4) and the House rules' grill questions against i
 facts yourself (§1). Each item it settles is recorded, not asked: `Recorded from the plan: <the
 decision>`. **Nothing left open: no say-back and no §5 confirmation.** Run `menu` at once; the
 close summary goes into the approval message (`mise-en-place` §5), and the owner confirms both
-there, in one stop. Something left open: say it back, then ask only those items.
+there, in one stop. Something left open: say it back, then ask only those items. **A plan approved
+in advance** (`RULES.md` "An order approved in advance") asks nothing at all: anything left open
+parks the order, with each open decision, its options and a recommended default.
 
 Otherwise, before the first question, tell the owner in your own words: the goal, the problem
 behind it, and the smallest change you expect to meet it. Fix any mismatch first.
