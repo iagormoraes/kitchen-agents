@@ -7,7 +7,7 @@
 
 # <What changed, as a title>
 
-**Branch:** `<handoff branch>` · **Builds on:** `<home branch, or the branch it stacks on>` ·
+**Branch:** `<handoff branch>` · **Builds on:** `<home branch, or the branch it stacks on>` (a floor: each of its branches, `` `a`, `b` ``) ·
 **Proven on:** `<base sha>` + `<this branch's sha>`
 
 ## What changed

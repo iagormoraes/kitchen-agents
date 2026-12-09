@@ -181,7 +181,7 @@ next order stacked on it, never a fix round.
 
 **Hand over in one message:** each repo's handoff branch, its base, and the summary path, so the
 project's own flow can take it from there, now or after the pass, by its own rule:
-`<repo>: <branch> on <base> · $ORDERS/<NNNN>-handoff/<repo name>/summary.md`, then one line for the
+`<repo>: <branch> on <base, or each branch of its floor> · $ORDERS/<NNNN>-handoff/<repo name>/summary.md`, then one line for the
 attack: `attack: <held | broken: <n> findings (critical <n>, high <n>, medium <n>) | not run: no
 surface> · $ORDERS/<id>/attack-<sha>.md`, adding `· later commits not attacked: <shas>` when a fix
 round came after it. Then go straight on

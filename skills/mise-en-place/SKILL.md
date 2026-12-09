@@ -52,9 +52,11 @@ ticket does it first.
 
 First pick each repo's **base**, so this order never collides with an open one (kitchen
 `RULES.md` "Handoff"): `python3 $KITCHEN/scripts/handoff.py base <repo> <home branch> $ORDERS
-<this order's tickets for that repo>`. It prints the home branch, or the handoff branch to stack
-on; exit 3 means two open handoffs overlap this order and neither builds on the other, so the order
-waits (say so in the approval message, with the branches it waits for; an order approved in
+<this order's tickets for that repo>`. It prints the home branch, the handoff branch to stack
+on, or a floor: a commit that merges several open handoffs this order overlaps, followed by a line
+`floor of: <branches>` (cut the worktrees from that commit; **Builds on** lists every one of those
+branches). Exit 3 means open handoffs this order overlaps change the same lines, so no floor merges
+them and the order waits (say so in the approval message, with the branches it waits for; an order approved in
 advance parks instead, `RULES.md` "An order approved in advance"). A ticket whose Owns
 overlap a ticket still cooking in another order waits too. The base goes in each ticket and, as
 **Builds on**, in the handoff.

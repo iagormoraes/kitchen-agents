@@ -123,7 +123,7 @@ the order instead and returns why:
 | --- | --- |
 | ask a decision the plan leaves open (grill, or a taster decision) | **park**: return each open decision with its options and a recommended default, and stop. The spec gets `Status: parked`; the worktrees made for the taster are removed |
 | show the owner the approval (`mise-en-place` §5) | record it: `**Approved:** in advance by the owner, <date> (the plan)` in the spec, then `expedite` at once |
-| wait for an open handoff to land (`handoff.py base` exit 3) | **park** with the branches it waits for |
+| wait for an open handoff to land (`handoff.py base` exit 3: open handoffs that conflict) | **park** with the branches it waits for |
 | stop after fix round 2, or on any other stop | **park** with the reason and what would unblock it; the branches stay as they are |
 | switch the owner's folder and wait for a verdict at the pass | hand off, send the pass message as information, switch nothing. A verdict the owner gives later is recorded as usual |
 | wait for the owner's go in the retro | run the retro right after the handoff; what needs the owner's go is listed, not waited for |
@@ -198,12 +198,13 @@ branch, never opens a pull request.
   | --- | --- |
   | no overlap | the home branch: both merge in any order |
   | overlap with branches that build on one another | the newest of them (stacked) |
-  | overlap with two branches where neither builds on the other (exit 3) | the order waits until one lands |
+  | overlap with branches where none builds on the others | a **floor**: one merge commit of their tips, so the order builds on all of them and never waits for a merge |
+  | those branches change the same lines, so no floor merges them (exit 3) | the order waits until one lands |
 
   An overlap with an order **still cooking** waits until that order hands off, then stacks
   (`expedite` §1). Grill, spec and tickets go ahead meanwhile; only cooking waits.
-- **Every handoff names its base.** `summary.md` says **Builds on:** (the home branch, or the
-  branch it stacks on) and **Proven on:** (the exact commits the full suite passed on).
+- **Every handoff names its base.** `summary.md` says **Builds on:** (the home branch, the
+  branch it stacks on, or every branch of its floor: `` `a`, `b` ``) and **Proven on:** (the exact commits the full suite passed on).
 - **Every session knows what waits to ship.** The session-start brief lists each handoff not yet
   in its home branch (`handoff.py open`), so the project's own flow can ship it from a new
   session too, and a new order sees what it may stack on. When the project ships is its own rule:
@@ -409,7 +410,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | A project session never changes the plugin | the guard hook (`scripts/kitchen.py guard`) denies edits inside the plugin from any session a kitchen covers; `scripts/test-owner-guard.sh` |
 | Every change to the attack surface is attacked before merge | `kitchen:adversary` writes `attack-<sha>.md` in one sweep of at most 30 minutes; every proven finding goes to the owner with its run, never a round. Replayed blind on 4 real bugs a reviewer had caught: found 3 (2026-11-08); the miss, a two-step stored-input delete, became an attack class |
 | No kitchen word or spec id in the product | `scripts/leak-check.py --spec`: by the station before hand-back, by the expediter on every branch before review, `--all` on the whole product before every handoff (catches what earlier orders left), `--message` on the handoff commit message, branch name and summary; new file paths too (an order number in a scenario name); `scripts/test-leak-check.sh` |
-| Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked and squash-merged branches |
+| Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked, floored, conflicting and squash-merged branches |
 | A new session knows the open handoffs and their verdicts | `handoff.py open` in the session-start brief; `scripts/test-session-start.sh` (listed while open, gone once squash-merged); `handoff.py --selftest` (the verdict shown, a rejected handoff dropped and never stacked on) |
 | A merged order leaves no evidence, logs, media or worktrees behind | `handoff.py clean`, run by the session-start hook; its `--selftest` (nothing removed while open, paperwork kept, a branch deleted on merge still seen through its commit) and `scripts/test-session-start.sh` |
 | The kitchen never pushes or merges | text only: `expedite` §5 has no push or merge step; `agents/station.md` Never |

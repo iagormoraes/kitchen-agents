@@ -15,7 +15,7 @@
 - **Specs folder:** `<absolute path of $KITCHEN_HOME/specs/>` (every spec, for the leak check) · **Leak check:** `<--allow and --exclude from House rules, or "none">`
 - **Greenfield:** yes | no
 - **Blocked by:** <order ids, or "none">
-- **Base:** `<home branch, or the handoff branch this order stacks on>` (from `handoff.py base`)
+- **Base:** `<home branch, the handoff branch this order stacks on, or the floor commit and its branches>` (from `handoff.py base`)
 
 ## Goal
 

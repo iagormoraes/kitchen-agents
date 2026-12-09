@@ -15,7 +15,11 @@ new order's tickets:
 
 - no overlap: prints the home branch (cook in parallel, merge in any order);
 - overlap with branches that build on one another: prints the newest (stack on it);
-- overlap with two branches where neither builds on the other: exit 3, the order waits until one
+- overlap with branches where none builds on the others: prints a floor, one merge commit of their
+  tips made without a worktree (signed when the repo signs), then a line `floor of: <branches>`.
+  The order cooks on the floor and its handoff builds on every one of them, so it never waits
+  for a merge;
+- those branches change the same lines, so no floor merges them: exit 3, the order waits until one
   of them lands.
 
 `open` lists every handoff of the kitchen not yet in its repo's home branch (the Repos table of
@@ -86,8 +90,25 @@ def tasted(order_folder):
     return (open(f).read().strip() or "waiting") if os.path.exists(f) else "waiting"
 
 
+def floor_of(repo, tips):
+    """One merge commit of every tip, made without a worktree and signed when the repo signs.
+    None when two of the tips change the same lines."""
+    sign = ["-S"] if git(repo, "config", "--bool", "--default", "false", "commit.gpgsign").strip() == "true" else []
+    floor = tips[0]
+    for tip in tips[1:]:
+        merged = subprocess.run(["git", "-C", repo, "merge-tree", "--write-tree", floor, tip], capture_output=True, text=True)
+        if merged.returncode == 1:
+            return None
+        if merged.returncode:
+            raise subprocess.CalledProcessError(merged.returncode, merged.args, merged.stdout, merged.stderr)
+        floor = git(repo, "commit-tree", *sign, merged.stdout.split()[0], "-p", floor, "-p", tip,
+                    "-m", "Build on " + ", ".join(tips)).strip()
+    return floor
+
+
 def pick_base(repo, home, orders, tickets):
-    """('home' or branch, []) or (None, [the branches that block it])."""
+    """(home, []), (the one branch to stack on, []), (a floor commit, [the branches it merges]),
+    or (None, [the branches that conflict])."""
     owns, excl = owns_of(repo, tickets)
     name = repo_name(repo)
     open_branches = []
@@ -100,9 +121,12 @@ def pick_base(repo, home, orders, tickets):
                   for p in git(repo, "diff", "--name-only", "--no-renames", f"{home}...{b}").split())]
     if not hit:
         return home, []
-    tip = next((t for t in hit if all(
-        subprocess.run(["git", "-C", repo, "merge-base", "--is-ancestor", b, t]).returncode == 0 for b in hit)), None)
-    return (tip, []) if tip else (None, hit)
+    tips = [t for t in hit if not any(t != b and subprocess.run(
+        ["git", "-C", repo, "merge-base", "--is-ancestor", t, b]).returncode == 0 for b in hit)]
+    if len(tips) == 1:
+        return tips[0], []
+    floor = floor_of(repo, tips)
+    return (floor, tips) if floor else (None, tips)
 
 
 def repos_of(home):
@@ -212,14 +236,18 @@ def open_handoffs(home):
         if not b or verdict == "rejected" or record_landed(folder, path, branch_home) is not False:   # landed, gone or dropped
             continue
         summary = os.path.join(folder, "summary.md")
-        m = os.path.exists(summary) and re.search(r"\*\*Builds on:\*\*\s*`([^`]+)`", open(summary).read())
-        out.append(f"- {name}: {b} on {m.group(1) if m else branch_home} · {summary} · tasted: {verdict}")
+        m = os.path.exists(summary) and re.search(r"\*\*Builds on:\*\*\s*(`[^`]+`(?:,\s*`[^`]+`)*)", open(summary).read())
+        on = m.group(1).replace("`", "") if m else branch_home
+        out.append(f"- {name}: {b} on {on} · {summary} · tasted: {verdict}")
     return out
 
 
 def selftest():
+    import shutil
     import tempfile
-    env = dict(os.environ, GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t")
+    os.environ.update(GIT_AUTHOR_NAME="t", GIT_AUTHOR_EMAIL="t@t", GIT_COMMITTER_NAME="t", GIT_COMMITTER_EMAIL="t@t",
+                      GIT_CONFIG_COUNT="1", GIT_CONFIG_KEY_0="commit.gpgsign", GIT_CONFIG_VALUE_0="false")
+    env = dict(os.environ)
     with tempfile.TemporaryDirectory() as t:
         repo, orders = os.path.join(t, "shop"), os.path.join(t, "orders")
         sh = lambda *a: subprocess.run(["git", "-C", repo, *a], check=True, capture_output=True, env=env)
@@ -258,7 +286,24 @@ def selftest():
         assert base("src/profile") == ("main", []), base("src/profile")                  # disjoint
         assert base("src/cart") == ("cart-badge", []), base("src/cart")                  # one overlap
         assert base("src/invoice") == ("invoice-email", []), base("src/invoice")         # a chain: the tip
-        assert base("src") == (None, ["invoice-export", "invoice-email", "cart-badge"]), base("src")  # wait
+        # two independent stacks: a floor merges their tips, so the order never waits for a merge
+        floor, tips = base("src")
+        assert tips == ["invoice-email", "cart-badge"], tips
+        assert git(repo, "rev-list", "--parents", "-n1", floor).split()[1:] == [
+            git(repo, "rev-parse", t).strip() for t in tips], "the floor's parents are the tips"
+        assert set(git(repo, "ls-tree", "-r", "--name-only", floor).split()) >= {
+            "src/invoice/export.js", "src/invoice/email.js", "src/cart/badge.js"}
+        commit("cart-invoice", "src/cart/invoice.js", floor); handoff("0007", "cart-invoice"); sh("switch", "-q", "main")
+        open(os.path.join(orders, "0007-handoff", "shop", "summary.md"), "w").write(
+            "**Builds on:** `invoice-email`, `cart-badge`\n")
+        assert "- shop: cart-invoice on invoice-email, cart-badge" in [l.split(" · ")[0] for l in open_handoffs(t)]
+        shutil.rmtree(os.path.join(orders, "0007-handoff"))
+        # two handoffs that change the same lines: no floor, the order waits
+        commit("theme-dark", "src/theme.css", "main"); handoff("0005", "theme-dark")
+        commit("theme-light", "src/theme.css", "main"); handoff("0006", "theme-light"); sh("switch", "-q", "main")
+        assert base("src/theme.css") == (None, ["theme-dark", "theme-light"]), base("src/theme.css")
+        for n in ("0005", "0006"):
+            shutil.rmtree(os.path.join(orders, f"{n}-handoff"))
         assert base("src", "!src/cart") == ("invoice-email", [])                         # an exclusion
         # the project squash-merges the first handoff: it lands, its stack stays open
         sh("merge", "--squash", "invoice-export"); sh("commit", "-qm", "Export invoices")
@@ -307,10 +352,13 @@ def main(argv):
         return selftest()
     try:
         if len(argv) >= 6 and argv[1] == "base":
-            b, blockers = pick_base(argv[2], argv[3], argv[4], argv[5:])
+            b, tips = pick_base(argv[2], argv[3], argv[4], argv[5:])
             if b:
-                print(b); return 0
-            print("wait: these open handoffs overlap and none builds on the others: " + ", ".join(blockers))
+                print(b)
+                if tips:
+                    print("floor of: " + ", ".join(tips))
+                return 0
+            print("conflict: these open handoffs change the same lines, so no floor merges them: " + ", ".join(tips))
             return 3
         if len(argv) == 3 and argv[1] == "open":
             for line in open_handoffs(argv[2]):
