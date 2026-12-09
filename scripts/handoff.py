@@ -93,7 +93,7 @@ def pick_base(repo, home, orders, tickets):
     open_branches = []
     for rec in sorted(glob.glob(os.path.join(orders, "*-handoff", name, "branch"))):
         b = open(rec).read().strip()
-        if b and tasted(os.path.dirname(os.path.dirname(rec))) != "rejected" and not landed(repo, home, b):
+        if b and tasted(os.path.dirname(os.path.dirname(rec))) != "rejected" and record_landed(os.path.dirname(rec), repo, home) is False:
             open_branches.append(b)
     hit = [b for b in open_branches
            if any(oc.owned(p, owns) and not oc.owned(p, excl)
@@ -293,6 +293,7 @@ def selftest():
         sh("merge", "--squash", "invoice-email"); sh("commit", "-qm", "Email invoices")
         sh("branch", "-D", "invoice-email")
         assert open_handoffs(t) == []
+        assert base("src/invoice") == ("main", []), base("src/invoice")                  # gone branch: no crash
         assert [l.split(":")[0] for l in clean(t)] == ["- order 0002"]
         assert not os.path.exists(os.path.join(orders, "0002-web", "evidence"))
         # a rejected order is cleaned by its number, landed or not
