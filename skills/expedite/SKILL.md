@@ -143,7 +143,9 @@ handoff, never filed as Consider.
 
 A clean order is handed off **without waiting for the owner**. The pass comes after, on the
 handoff branch itself, so the owner tastes exactly what the project's flow may already be
-shipping. For each repo touched, build the handoff branch **without touching the owner's folder**:
+shipping. **First, `python3 $KITCHEN/scripts/handoff.py ready $KITCHEN_HOME <NNNN>`**: exit 1 names
+each plate that does not say `done` (blocked, paused). Such an order is never handed off: it is a
+stop for the owner (for an order approved in advance, park it). For each repo touched, build the handoff branch **without touching the owner's folder**:
 
 1. Name it for the product (`invoice-export`), from the spec's goal. Write the commit message
    (what changed in the product, in the repo's own commit style) to
@@ -162,8 +164,8 @@ shipping. For each repo touched, build the handoff branch **without touching the
    `summary.md` too.
 
 Then merge each station's `feat/<id>-<station>` branch in its tools repo (if it changed tools).
-The spec gets `Status: handed off` and `Reviewed: <sha>, verdict clean`, with each repo's handoff
-branch. Apply the plate's **Profile updates** to `$KITCHEN_HOME/stations/<name>/station.md`
+Set the spec's status with `python3 $KITCHEN/scripts/handoff.py status $KITCHEN_HOME <NNNN> handed
+off` (never by hand), and write `Reviewed: <sha>, verdict clean` with each repo's handoff branch. Apply the plate's **Profile updates** to `$KITCHEN_HOME/stations/<name>/station.md`
 (they are facts: its tools, run command, gotchas, what it cannot reach), so the next ticket starts
 from a true profile. Commit both in the kitchen repo. If the spec added or changed an owner
 default, update `kitchen.md` Owner resources too.
@@ -261,7 +263,7 @@ it. A worktree the owner tasted in is theirs: leave it.
   violation the review missed): the handoff stays open, and the changes become the **next order**,
   stacked on it (`handoff.py base` picks the handoff branch as its base). Never a fix round: the
   handed-off branch is never rewritten. Then run the `retro` skill.
-- **Rejected:** remove the order's evidence and logs (`python3 $KITCHEN/scripts/handoff.py clean
+- **Rejected:** `handoff.py status $KITCHEN_HOME <NNNN> rejected`, remove the order's evidence and logs (`python3 $KITCHEN/scripts/handoff.py clean
   $KITCHEN_HOME <NNNN>`). The handoff branch stays: it is the project's, and dropping it is the
   project's flow. The kitchen stops counting it as open, so no order stacks on it. Then run the
   `retro` skill.

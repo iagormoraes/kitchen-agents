@@ -121,7 +121,7 @@ the order instead and returns why:
 
 | A step would… | Instead |
 | --- | --- |
-| ask a decision the plan leaves open (grill, or a taster decision) | **park**: return each open decision with its options and a recommended default, and stop. The spec gets `Status: parked`; the worktrees made for the taster are removed |
+| ask a decision the plan leaves open (grill, or a taster decision) | **park**: return each open decision with its options and a recommended default, and stop. The spec gets `Status: parked` (`handoff.py status`); the worktrees made for the taster are removed |
 | show the owner the approval (`mise-en-place` §5) | record it: `**Approved:** in advance by the owner, <date> (the plan)` in the spec, then `expedite` at once |
 | wait for an open handoff to land (`handoff.py base` exit 3: open handoffs that conflict) | **park** with the branches it waits for |
 | stop after fix round 2, or on any other stop | **park** with the reason and what would unblock it; the branches stay as they are |
@@ -212,8 +212,11 @@ branch, never opens a pull request.
 - **The handoff comes before the pass.** A clean order is handed off at once, and the owner
   tastes the handoff branch itself, so the project's flow can start while the owner tastes. The
   verdict is one word in `$ORDERS/<NNNN>-handoff/tasted`, shown next to each open handoff in the
-  brief: `approved`, `changes`, `rejected`, or `none` (no 👤 row, no gate: nothing to taste);
-  `waiting` until then. **A handed-off branch is never rewritten:** changes become the next order,
+  brief: `approved`, `changes`, `rejected`, `none` (no 👤 row, no gate: nothing to taste), or
+  `untasted` (landed, the owner let it go); `waiting` until then. **An order is finished only once
+  it has landed with a verdict, its retro and its spec `handed off`**: until then the brief lists it
+  (`handoff.py unfinished`), since the project's merge is the one moment every order passes. A plate
+  not `done` (blocked, paused) is never handed off (`handoff.py ready`). **A handed-off branch is never rewritten:** changes become the next order,
   stacked on it. A rejected handoff is no longer open, so nothing stacks on it; dropping its branch
   is the project's.
 - **A delivered order leaves nothing behind.** In the first session after all of an order's
@@ -412,6 +415,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | No kitchen word or spec id in the product | `scripts/leak-check.py --spec`: by the station before hand-back, by the expediter on every branch before review, `--all` on the whole product before every handoff (catches what earlier orders left), `--message` on the handoff commit message, branch name and summary; new file paths too (an order number in a scenario name); `scripts/test-leak-check.sh` |
 | Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked, floored, conflicting and squash-merged branches |
 | A new session knows the open handoffs and their verdicts | `handoff.py open` in the session-start brief; `scripts/test-session-start.sh` (listed while open, gone once squash-merged); `handoff.py --selftest` (the verdict shown, a rejected handoff dropped and never stacked on) |
+| A plate not `done` is never handed off; a landed order is listed until it has a verdict, a retro and its spec `handed off`; a spec's Status is never set by hand | `handoff.py ready`, `unfinished` and `status`; their `--selftest` (a blocked plate handed off with `none`, a catch-up retro, `untasted`) and `scripts/test-session-start.sh` |
 | A merged order leaves no evidence, logs, media or worktrees behind | `handoff.py clean`, run by the session-start hook; its `--selftest` (nothing removed while open, paperwork kept, a branch deleted on merge still seen through its commit) and `scripts/test-session-start.sh` |
 | The kitchen never pushes or merges | text only: `expedite` §5 has no push or merge step; `agents/station.md` Never |
 | Stations never ask the owner | `agents/station.md` has no `AskUserQuestion` tool |

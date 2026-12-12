@@ -47,7 +47,7 @@ git -C "$r" switch -q -c invoice-export; echo b > "$r/b"; git -C "$r" add .; git
 printf '\n| Repo | Absolute path | Default branch |\n| --- | --- | --- |\n| shop | `%s` | `main` |\n' "$r" >> "$t/kitchens/game/kitchen.md"
 mkdir -p "$t/kitchens/game/orders/0005-handoff/shop"; echo invoice-export > "$t/kitchens/game/orders/0005-handoff/shop/branch"
 mkdir -p "$t/kitchens/game/orders/0005-web/evidence"; echo png > "$t/kitchens/game/orders/0005-web/evidence/shot.png"
-echo plate > "$t/kitchens/game/orders/0005-web/plate.md"
+printf -- '- **Status:** done\n' > "$t/kitchens/game/orders/0005-web/plate.md"
 expect "$t/ws"            "shop: invoice-export on main"
 [ -f "$t/kitchens/game/orders/0005-web/evidence/shot.png" ] || { echo "FAIL: evidence of an open order was removed"; exit 1; }
 git -C "$r" merge -q --squash invoice-export >/dev/null; git -C "$r" commit -qm "Export invoices"
@@ -55,6 +55,8 @@ out=$(CLAUDE_PROJECT_DIR=$t/ws CLAUDE_PLUGIN_ROOT=$kit KITCHENS=$t/kitchens sh "
 case "$out" in *"shop: invoice-export"*) echo "FAIL: a merged handoff was listed"; exit 1 ;; esac
 # the first session after the merge cleans the order's leftovers and keeps its paperwork
 case "$out" in *"order 0005: removed 1 file"*) ;; *) echo "FAIL: the merged order was not cleaned"; echo "$out" | tail -4; exit 1 ;; esac
+# a landed order with no verdict or retro is listed until both are recorded
+case "$out" in *"- 0005: no verdict · no retro"*) ;; *) echo "FAIL: a landed order with no verdict was not listed"; echo "$out" | tail -4; exit 1 ;; esac
 [ ! -e "$t/kitchens/game/orders/0005-web/evidence" ] && [ -f "$t/kitchens/game/orders/0005-web/plate.md" ] || { echo "FAIL: wrong files cleaned"; exit 1; }
 # sessions in many worktrees start together: the order is cleaned once, by one of them, and nobody crashes
 git -C "$r" switch -q -c refunds; echo c > "$r/c"; git -C "$r" add .; git -C "$r" commit -qm refunds; git -C "$r" switch -q main

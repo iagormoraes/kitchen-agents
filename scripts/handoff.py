@@ -5,6 +5,9 @@
     python3 handoff.py landed <repo> <home branch> <branch>
     python3 handoff.py open <KITCHEN_HOME>
     python3 handoff.py clean <KITCHEN_HOME> [<NNNN>]
+    python3 handoff.py ready <KITCHEN_HOME> <NNNN>
+    python3 handoff.py unfinished <KITCHEN_HOME>
+    python3 handoff.py status <KITCHEN_HOME> <NNNN> <draft|approved|parked|handed off|rejected>
     python3 handoff.py --selftest
 
 The kitchen hands each order off as one product-named branch with one commit, and the project
@@ -30,7 +33,7 @@ is skipped.
 
 The kitchen hands off before the pass, so the owner's verdict comes later, in
 `$ORDERS/<NNNN>-handoff/tasted` (one word): `approved`, `changes` (the handoff stays open and the
-next order stacks on it), `rejected`, or `none` (nothing to taste). No file yet: `waiting`. A
+next order stacks on it), `rejected`, `none` (nothing to taste) or `untasted` (landed, the owner let it go). No file yet: `waiting`. A
 rejected handoff is no longer open: `open` and `base` skip it, so nothing stacks on it.
 
 `clean` removes what a delivered order leaves behind, once every handoff of the order is in its
@@ -43,6 +46,17 @@ it, so an order is cleaned in the first session after its merge.
 
 A handoff records its commit in `.../<repo name>/commit` too: a project that deletes the branch
 on merge (`gh pr merge -d`) leaves the commit, so landing is still seen.
+
+`ready` exits 1, naming each, when a plate of the order does not say `done` (blocked, paused): the
+out step never hands such an order off.
+
+`unfinished` lists each landed order (one `clean` marked) still missing the owner's verdict (or,
+with no verdict or `none`, handed off with a plate not done), its retro (`retro/<NNNN>*.md`, or
+`$ORDERS/<NNNN>-handoff/retro` naming a catch-up retro) or its spec status (still `draft` or
+`approved`). The session-start brief prints it. The verdict `untasted` records an order the owner
+lets go without tasting.
+
+`status` rewrites the Status line of `specs/<NNNN>-*.md`, so no step sets it by hand.
 
 `landed` exits 0 when the branch's change is in the home branch, 1 when not. A squash merge keeps
 a one-commit branch's patch, so `git cherry` sees it even though the commit ids differ.
@@ -242,6 +256,64 @@ def open_handoffs(home):
     return out
 
 
+STATUSES = ("draft", "approved", "parked", "handed off", "rejected")
+
+
+def ready(home, number):
+    """(True, []) when every plate of the order says done; else (False, ['<folder>: <status>'])."""
+    import re
+    bad = []
+    for p in sorted(glob.glob(os.path.join(home, "orders", f"{number}-*", "plate.md"))):
+        m = re.search(r"\*\*Status:\*\*\s*`?([a-z]+)", open(p).read())
+        if not m or m.group(1) != "done":
+            bad.append(f"{os.path.basename(os.path.dirname(p))}: {m.group(1) if m else 'no status'}")
+    return not bad, bad
+
+
+def spec_of(home, number):
+    specs = sorted(glob.glob(os.path.join(home, "specs", f"{number}-*.md")))
+    return specs[0] if specs else None
+
+
+def set_status(home, number, status):
+    """Rewrite the spec's Status line to `status`. False when the order has no spec."""
+    import re
+    if status not in STATUSES:
+        raise ValueError(f"status must be one of: {', '.join(STATUSES)}")
+    spec = spec_of(home, number)
+    if not spec:
+        return False
+    text, n = re.subn(r"^(- )?\*\*Status:\*\*.*$", lambda m: f"{m.group(1) or ''}**Status:** {status}",
+                      open(spec).read(), count=1, flags=re.M)
+    open(spec, "w").write(text)
+    return n == 1
+
+
+def unfinished(home):
+    """Lines for each landed order still missing the owner's verdict, its retro or its spec status.
+    Landed = `clean` marked it, so no git runs here."""
+    import re
+    out = []
+    for folder in sorted(glob.glob(os.path.join(home, "orders", "[0-9][0-9][0-9][0-9]-handoff"))):
+        if not os.path.exists(os.path.join(folder, "cleaned")):
+            continue
+        n, miss = os.path.basename(folder)[:4], []
+        verdict = tasted(folder)
+        if verdict == "waiting":
+            miss.append("no verdict")
+        if verdict in ("waiting", "none"):
+            miss += [f"plate {b}" for b in ready(home, n)[1]]
+        if not (os.path.exists(os.path.join(folder, "retro")) or glob.glob(os.path.join(home, "retro", f"{n}*.md"))):
+            miss.append("no retro")
+        spec = spec_of(home, n)
+        m = spec and re.search(r"\*\*Status:\*\*\s*`?(draft|approved)", open(spec).read())
+        if m:
+            miss.append(f"spec says {m.group(1)}")
+        if miss:
+            out.append(f"- {n}: " + " · ".join(miss))
+    return sorted(out, key=lambda l: "no verdict" not in l and "plate " not in l)   # the owner's first
+
+
 def selftest():
     import shutil
     import tempfile
@@ -344,6 +416,25 @@ def selftest():
         # a rejected order is cleaned by its number, landed or not
         os.makedirs(os.path.join(orders, "0009-web", "evidence")); open(os.path.join(orders, "0009-web", "evidence", "a.mp4"), "w").write("v")
         assert [l.split(":")[0] for l in clean(t, "0009")] == ["- order 0009"]
+        # a landed order stays listed until it has the owner's verdict, its retro and its spec status
+        os.makedirs(os.path.join(t, "specs")); os.makedirs(os.path.join(t, "retro"))
+        spec = os.path.join(t, "specs", "0003-cart-badge.md")
+        open(spec, "w").write("# 0003 · Cart badge\n\n- **Status:** approved\n- **Greenfield:** no\n")
+        open(os.path.join(orders, "0002-web", "plate.md"), "w").write("- **Status:** blocked (waits for a VM)\n")
+        open(os.path.join(orders, "0002-handoff", "tasted"), "w").write("none\n")
+        assert unfinished(t) == [
+            "- 0001: no verdict · no retro",
+            "- 0002: plate 0002-web: blocked · no retro",                               # handed off blocked
+            "- 0009: no verdict · no retro",
+            "- 0003: no retro · spec says approved"], unfinished(t)
+        assert not ready(t, "0002")[0] and ready(t, "0002")[1] == ["0002-web: blocked"]  # never handed off
+        assert set_status(t, "0003", "handed off") and "- **Status:** handed off\n- **Greenfield:**" in open(spec).read()
+        open(os.path.join(t, "retro", "0003.md"), "w").write("retro")
+        open(os.path.join(orders, "0002-handoff", "retro"), "w").write("catch-up-2026-12-12.md\n")
+        open(os.path.join(orders, "0002-handoff", "tasted"), "w").write("untasted\n")       # the owner said so
+        assert [l.split(":")[0] for l in unfinished(t)] == ["- 0001", "- 0009"], unfinished(t)
+        open(os.path.join(orders, "0002-web", "plate.md"), "w").write("- **Status:** done (fix round 2)\n")
+        assert ready(t, "0002") == (True, [])
     print("selftest ok")
 
 
@@ -368,6 +459,19 @@ def main(argv):
             for line in clean(argv[2], argv[3] if len(argv) == 4 else None):
                 print(line)
             return 0
+        if len(argv) == 3 and argv[1] == "unfinished":
+            for line in unfinished(argv[2]):
+                print(line)
+            return 0
+        if len(argv) == 4 and argv[1] == "ready":
+            ok, bad = ready(argv[2], argv[3])
+            for line in bad:
+                print(f"not done: {line}")
+            return 0 if ok else 1
+        if len(argv) >= 5 and argv[1] == "status":
+            if set_status(argv[2], argv[3], " ".join(argv[4:])):
+                return 0
+            print(f"no spec with a Status line: {argv[2]}/specs/{argv[3]}-*.md", file=sys.stderr); return 1
         if len(argv) == 5 and argv[1] == "landed":
             ok = landed(*argv[2:5])
             print("landed" if ok else "not landed"); return 0 if ok else 1

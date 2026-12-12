@@ -1,6 +1,6 @@
 ---
 name: retro
-description: Step 10 of the kitchen. After an order goes out, turn the misses that earn it (they cost something, will recur, are new, change an action) into lessons at the right level - the kitchen's House rules for how the kitchen works, the project's own docs or suite for facts about the product (handed off as one branch), the plugin's proposals for what every kitchen needs. A miss that came back strengthens its old fix instead of adding a line. Use after the expedite skill's "out" step, or when the owner says "retro".
+description: Step 10 of the kitchen. After an order goes out, turn the misses that earn it (they cost something, will recur, are new, change an action) into lessons at the right level - the kitchen's House rules for how the kitchen works, the project's own docs or suite for facts about the product (handed off as one branch), the plugin's proposals for what every kitchen needs. A miss that came back strengthens its old fix instead of adding a line. Use after the expedite skill's "out" step, when the session-start brief lists a landed order with no retro, or when the owner says "retro".
 ---
 
 Adapted from mattpocock/skills `retro` and pstack `correct` (MIT).
@@ -104,3 +104,18 @@ because it changes the product.
 
 The House rules stay short (about 15 lines): when a new line repeats or covers an old one, merge
 them instead of adding.
+
+## 6. Catch-up: many landed orders at once
+
+When the brief lists more than 5 landed orders not finished (`python3 $KITCHEN/scripts/handoff.py
+unfinished $KITCHEN_HOME` prints them all), offer the owner **one** catch-up retro instead of one
+each. On their go:
+
+1. Ask once for the verdicts they still want to give; every other order with no verdict gets
+   `untasted` in `$ORDERS/<NNNN>-handoff/tasted`. A plate the list shows not `done` is named in
+   the question: it went out unfinished.
+2. Set each spec still `draft` or `approved`: `handoff.py status $KITCHEN_HOME <NNNN> handed off`.
+3. Run §1–5 once over every listed order, into `$KITCHEN_HOME/retro/catch-up-<date>.md`. Misses
+   that repeat across orders are the ones that earn a lesson (§2, rule 2).
+4. Write the file name to `$ORDERS/<NNNN>-handoff/retro` for each order it covered, then commit.
+   `handoff.py unfinished` must print nothing.

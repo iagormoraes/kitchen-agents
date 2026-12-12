@@ -84,3 +84,12 @@ if [ -n "$open" ]; then
   echo "## Handed off, not yet in the home branch (the project's own flow ships these)"
   echo "$open"
 fi
+# Orders landed but not finished: no owner verdict, a plate handed off blocked, no retro, or a spec
+# still `approved`. The project's merge is the one moment every order passes, so it is caught here.
+landed=$(python3 -I "$kit/scripts/handoff.py" unfinished "$best" 2>/dev/null)
+if [ -n "$landed" ]; then
+  echo
+  echo "## Landed, not finished ($(echo "$landed" | wc -l | tr -d ' ') orders; all: \`handoff.py unfinished\`)"
+  echo "Before new work, tell the owner. For each order: ask the verdict (\`approved\`, \`changes\`, \`rejected\`, or \`untasted\` when they let it go) and write it to \`\$ORDERS/<NNNN>-handoff/tasted\`; set the spec with \`handoff.py status <KITCHEN_HOME> <NNNN> handed off\`; run the \`retro\` skill. More than 5: offer one catch-up retro (retro §6)."
+  echo "$landed" | head -5
+fi
