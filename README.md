@@ -124,6 +124,9 @@ python3 $K/scripts/leak-check.py <worktree> <base sha> [--allow word,word]   # e
 python3 $K/scripts/door-check.py <worktree>                                   # exit 1 = the e2e suite reaches past the door
 python3 $K/scripts/handoff.py base <repo> <home> $ORDERS <ticket>...          # the base a new order cooks from (a branch, or a floor of several); exit 3 = they conflict, wait
 python3 $K/scripts/handoff.py clean <kitchen home> [<NNNN>]                    # remove merged (or rejected) orders' evidence, logs, worktrees
+python3 $K/scripts/handoff.py ready <kitchen home> <NNNN>                     # exit 1 = a plate not done: no handoff
+python3 $K/scripts/handoff.py unfinished <kitchen home>                       # landed orders missing a verdict, retro or spec status
+python3 $K/scripts/handoff.py status <kitchen home> <NNNN> <status>           # set a spec's Status, never by hand
 $K/scripts/check   # every self-check, stops at the first failure; and: python3 -I $K/scripts/kitchen.py check <kitchen>
 ```
 

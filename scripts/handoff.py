@@ -65,6 +65,7 @@ Exit 2: bad usage or git failed.
 import glob
 import importlib.util
 import os
+import re
 import subprocess
 import sys
 
@@ -92,9 +93,12 @@ def owns_of(repo, tickets):
              for l in git(repo, "worktree", "list", "--porcelain").splitlines() if l.startswith("worktree ")}
     owns, excl = [], []
     for t in tickets:
-        o, e = oc.owns_from_ticket(open(t).read())
-        owns += [p for r in roots for p in oc.relative_to_repo(o, r)]
-        excl += [p for r in roots for p in oc.relative_to_repo(e, r)]
+        text = open(t).read()
+        o, e = oc.owns_from_ticket(text)
+        # the ticket's own worktree, not cut yet when the base is picked: its absolute Owns live there
+        rs = roots | set(re.findall(r"\*\*Worktree:\*\*\s*`([^`]+)`", text))
+        owns += [p for r in rs for p in oc.relative_to_repo(o, r)]
+        excl += [p for r in rs for p in oc.relative_to_repo(e, r)]
     return owns, excl
 
 
@@ -124,9 +128,12 @@ def pick_base(repo, home, orders, tickets):
     """(home, []), (the one branch to stack on, []), (a floor commit, [the branches it merges]),
     or (None, [the branches that conflict])."""
     owns, excl = owns_of(repo, tickets)
-    name = repo_name(repo)
+    names = {repo_name(repo)}          # the folder's name, and the one the kitchen's Repos table gives it
+    if os.path.exists(os.path.join(os.path.dirname(orders), "kitchen.md")):
+        names |= {n for n, path, _ in repos_of(os.path.dirname(orders)).values()
+                  if os.path.basename(os.path.realpath(path)) in names}
     open_branches = []
-    for rec in sorted(glob.glob(os.path.join(orders, "*-handoff", name, "branch"))):
+    for rec in sorted(r for n in names for r in glob.glob(os.path.join(orders, "*-handoff", n, "branch"))):
         b = open(rec).read().strip()
         if b and tasted(os.path.dirname(os.path.dirname(rec))) != "rejected" and record_landed(os.path.dirname(rec), repo, home) is False:
             open_branches.append(b)
@@ -177,11 +184,11 @@ def clean_order(home, number):
         for d, dirs, names in os.walk(folder, topdown=True):
             for x in [x for x in dirs if x in LEFTOVER_DIRS]:
                 for dd, _, nn in os.walk(os.path.join(d, x)):
-                    files += len(nn); size += sum(os.path.getsize(os.path.join(dd, n)) for n in nn)
+                    files += len(nn); size += sum(os.lstat(os.path.join(dd, n)).st_size for n in nn)   # a dangling link too
                 shutil.rmtree(os.path.join(d, x)); dirs.remove(x)
             for n in names:
                 if n.lower().endswith(LEFTOVER_EXT):
-                    size += os.path.getsize(os.path.join(d, n)); files += 1; os.remove(os.path.join(d, n))
+                    size += os.lstat(os.path.join(d, n)).st_size; files += 1; os.remove(os.path.join(d, n))
     kept, removed = [], 0
     for wt_root in glob.glob(os.path.join(home, "worktrees", f"{number}*")):
         for gitfile in glob.glob(os.path.join(wt_root, "*", ".git")):
@@ -435,6 +442,22 @@ def selftest():
         assert [l.split(":")[0] for l in unfinished(t)] == ["- 0001", "- 0009"], unfinished(t)
         open(os.path.join(orders, "0002-web", "plate.md"), "w").write("- **Status:** done (fix round 2)\n")
         assert ready(t, "0002") == (True, [])
+        # kit proposals (uzumaki, 2026-12-01/09/11): the kitchen names the repo apart from its folder,
+        # a ticket's Owns are absolute paths in a worktree not cut yet, an attack leaves a dangling link
+        commit("pill", "src/pill.js", "main"); sh("switch", "-q", "main")
+        os.makedirs(os.path.join(orders, "0010-handoff", "shop-flow"))
+        open(os.path.join(orders, "0010-handoff", "shop-flow", "branch"), "w").write("pill\n")
+        open(os.path.join(t, "kitchen.md"), "w").write(f"| shop-flow | `{repo}` | `main` |\n")
+        assert base("src/pill.js") == ("pill", []), base("src/pill.js")
+        wt = os.path.join(t, "worktrees", "0011-web", "shop")
+        open(os.path.join(t, "ticket-abs.md"), "w").write(
+            f"- **Worktree:** `{wt}`: your only working directory\n- **Owns (may write):** `{wt}/src/**`\n")
+        assert pick_base(repo, "main", orders, [os.path.join(t, "ticket-abs.md")]) == ("pill", [])
+        os.makedirs(os.path.join(orders, "0012-web", "evidence", "attack"))
+        os.symlink("../outside/newkey", os.path.join(orders, "0012-web", "evidence", "attack", "access-key"))
+        os.symlink("gone.txt", os.path.join(orders, "0012-web", "server.log"))
+        assert [l.split(":")[0] for l in clean(t, "0012")] == ["- order 0012"]
+        assert os.listdir(os.path.join(orders, "0012-web")) == []
     print("selftest ok")
 
 
