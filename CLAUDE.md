@@ -15,4 +15,8 @@ so whatever lands here reaches all of them at their next session start.
   never reaches the kitchens. Push only when the owner says so.
 - **Keep RULES.md from growing.** An expedite session reads it whole (about 37 KB) on top of the
   skills. A new rule replaces or tightens an old one; a rule a script can enforce goes in the script.
+- **Kitchens' proposals come in through `PROPOSALS.md`.** A session here opens with the open kit
+  proposals of every kitchen, oldest first (`scripts/proposals.py`). Decide one by adding its row:
+  `landed <sha or version>` or `declined: <why>`. A script bug a proposal reports becomes a selftest
+  case first.
 - **Lessons go in versioned files**: RULES.md, a kitchen's House rules, or this file. Not memory.

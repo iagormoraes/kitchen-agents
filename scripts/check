@@ -7,6 +7,7 @@ python3 "$K/scripts/scope.py"
 python3 -I "$K/scripts/leak-check.py" --selftest
 python3 -I "$K/scripts/door-check.py" --selftest
 python3 -I "$K/scripts/handoff.py" --selftest
+python3 -I "$K/scripts/proposals.py" --selftest
 python3 -I "$K/scripts/kitchen.py" --selftest
 sh "$K/scripts/test-session-start.sh"
 sh "$K/scripts/test-ownership-check.sh"
