@@ -7,6 +7,7 @@
     python3 handoff.py clean <KITCHEN_HOME> [<NNNN>]
     python3 handoff.py ready <KITCHEN_HOME> <NNNN>
     python3 handoff.py unfinished <KITCHEN_HOME>
+    python3 handoff.py round <KITCHEN_HOME> <ticket id>
     python3 handoff.py status <KITCHEN_HOME> <NNNN> <draft|approved|parked|handed off|rejected>
     python3 handoff.py --selftest
 
@@ -55,6 +56,9 @@ with no verdict or `none`, handed off with a plate not done), its retro (`retro/
 `$ORDERS/<NNNN>-handoff/retro` naming a catch-up retro) or its spec status (still `draft` or
 `approved`). The session-start brief prints it. The verdict `untasted` records an order the owner
 lets go without tasting.
+
+`round` exits 1 when the ticket's next fix round would pass the cap of 2 (it counts the
+verdicts: the first review plus one per round), so the expediter stops and brings a re-spec.
 
 `status` rewrites the Status line of `specs/<NNNN>-*.md`, so no step sets it by hand.
 
@@ -277,6 +281,16 @@ def ready(home, number):
     return not bad, bad
 
 
+MAX_ROUNDS = 2
+
+
+def fix_round(home, ticket_id):
+    """(allowed, the round's number). Each review writes one verdict, so the next round is the count
+    of verdicts. Rounds sent back before any review (ownership, leak) write none and don't count."""
+    n = len(glob.glob(os.path.join(home, "orders", ticket_id, "verdict-*.md")))
+    return n <= MAX_ROUNDS, n
+
+
 def spec_of(home, number):
     specs = sorted(glob.glob(os.path.join(home, "specs", f"{number}-*.md")))
     return specs[0] if specs else None
@@ -458,6 +472,13 @@ def selftest():
         os.symlink("gone.txt", os.path.join(orders, "0012-web", "server.log"))
         assert [l.split(":")[0] for l in clean(t, "0012")] == ["- order 0012"]
         assert os.listdir(os.path.join(orders, "0012-web")) == []
+        # at most 2 fix rounds: the first review plus one verdict per round, so a third verdict ends it
+        os.makedirs(os.path.join(orders, "0020-api"))
+        for sha in ("aaa", "bbb"):
+            open(os.path.join(orders, "0020-api", f"verdict-{sha}.md"), "w").write("v")
+            assert fix_round(t, "0020-api")[0]
+        open(os.path.join(orders, "0020-api", "verdict-ccc.md"), "w").write("v")
+        assert fix_round(t, "0020-api") == (False, 3)
     print("selftest ok")
 
 
@@ -490,6 +511,10 @@ def main(argv):
             ok, bad = ready(argv[2], argv[3])
             for line in bad:
                 print(f"not done: {line}")
+            return 0 if ok else 1
+        if len(argv) == 4 and argv[1] == "round":
+            ok, n = fix_round(argv[2], argv[3])
+            print(f"fix round {n}: " + ("go" if ok else f"refused, past the cap of {MAX_ROUNDS}: stop and bring the owner a re-spec"))
             return 0 if ok else 1
         if len(argv) >= 5 and argv[1] == "status":
             if set_status(argv[2], argv[3], " ".join(argv[4:])):

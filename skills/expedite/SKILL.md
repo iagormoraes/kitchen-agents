@@ -118,7 +118,7 @@ evidence, not only summaries.
 | --- | --- |
 | Verdict clean, the attack report written (or no surface), every 🤖 row passes at a verified level, ownership check passes, the full suite passes on `order/<NNNN>` | hand off (§5) |
 | The full suite fails on a scenario this order did not touch | run that scenario on the base commit (detached worktree). Fails there too: pre-existing, listed in the pass, not a round. Passes there: this order broke it, a fix round |
-| "Act on" findings, fix round 1 or 2 | a **fresh** station run: ticket + plate + verdict. Only "Act on" findings go back, each fixed with a test that fails on the old code. The re-review covers the new commit; the attack is not run again |
+| "Act on" findings | first `python3 $KITCHEN/scripts/handoff.py round $KITCHEN_HOME <id>`: exit 1 means past fix round 2, the row below. Exit 0: a **fresh** station run: ticket + plate + verdict. Only "Act on" findings go back, each fixed with a test that fails on the old code. The re-review covers the new commit; the attack is not run again |
 | Proven attack findings, any severity | never a round. They go to the owner in the handoff and the pass, with the report path. The owner's own flow decides what happens to them |
 | Still "Act on" after fix round 2 | stop. The ticket or spec is wrong. Bring the owner a re-spec proposal (approved in advance: park it with that proposal, `RULES.md`) |
 | A 🤖 row only `build-only` or `blocked` | a fix round, unless the plate proves no tool can reach it: then it becomes a 👤 row |
