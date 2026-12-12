@@ -302,8 +302,9 @@ def guard_command(event):
 
 
 def selftest():
-    import tempfile
+    import atexit, shutil, tempfile
     t = tempfile.mkdtemp()
+    atexit.register(shutil.rmtree, t, True)
     base, repo = os.path.join(t, "kitchens"), os.path.join(t, "app")
     home = os.path.join(base, "app")
     os.makedirs(os.path.join(home, "orders", "0002-owner"))

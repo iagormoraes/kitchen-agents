@@ -1,0 +1,16 @@
+#!/bin/sh
+# Every self-check of the plugin. Stops at the first one that fails.
+set -e
+K=$(cd "$(dirname "$0")/.." && pwd)
+python3 "$K/scripts/ownership-check.py" --selftest
+python3 "$K/scripts/scope.py"
+python3 -I "$K/scripts/leak-check.py" --selftest
+python3 -I "$K/scripts/door-check.py" --selftest
+python3 -I "$K/scripts/handoff.py" --selftest
+python3 -I "$K/scripts/kitchen.py" --selftest
+sh "$K/scripts/test-session-start.sh"
+sh "$K/scripts/test-ownership-check.sh"
+sh "$K/scripts/test-owner-guard.sh"
+sh "$K/scripts/test-leak-check.sh"
+sh "$K/scripts/test-watch-orders.sh"
+echo "check ok"
