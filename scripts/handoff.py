@@ -8,6 +8,7 @@
     python3 handoff.py ready <KITCHEN_HOME> <NNNN>
     python3 handoff.py unfinished <KITCHEN_HOME>
     python3 handoff.py round <KITCHEN_HOME> <ticket id>
+    python3 handoff.py dry-run <KITCHEN_HOME> <ticket id>
     python3 handoff.py status <KITCHEN_HOME> <NNNN> <draft|approved|parked|handed off|rejected>
     python3 handoff.py --selftest
 
@@ -59,6 +60,9 @@ lets go without tasting.
 
 `round` exits 1 when the ticket's next fix round would pass the cap of 2 (it counts the
 verdicts: the first review plus one per round), so the expediter stops and brings a re-spec.
+
+`dry-run` exits 1 unless the ticket's last `taster-<round>.md` starts `facts: 0 · decisions: 0`
+or it had 3 rounds: no ticket is dispatched untasted, the ticket that is its own spec included.
 
 `status` rewrites the Status line of `specs/<NNNN>-*.md`, so no step sets it by hand.
 
@@ -291,6 +295,18 @@ def fix_round(home, ticket_id):
     return n <= MAX_ROUNDS, n
 
 
+def dry_run(home, ticket_id):
+    """(True, last line) when the ticket's last taster round asked nothing or it had 3 rounds;
+    else (False, why)."""
+    files = glob.glob(os.path.join(home, "orders", ticket_id, "taster-*.md"))
+    if not files:
+        return False, "no taster file"
+    last = max(files, key=lambda f: int(re.sub(r"\D", "", os.path.basename(f)) or 0))
+    head = open(last).readline().strip()
+    clean = re.match(r"facts:\s*0\s*·\s*decisions:\s*0\b", head)
+    return bool(clean) or len(files) >= 3, f"{os.path.basename(last)[:-3]}: {head}"
+
+
 def spec_of(home, number):
     specs = sorted(glob.glob(os.path.join(home, "specs", f"{number}-*.md")))
     return specs[0] if specs else None
@@ -479,6 +495,15 @@ def selftest():
             assert fix_round(t, "0020-api")[0]
         open(os.path.join(orders, "0020-api", "verdict-ccc.md"), "w").write("v")
         assert fix_round(t, "0020-api") == (False, 3)
+        # a ticket cooks only once the taster has nothing left to ask, or after its 3 rounds
+        assert dry_run(t, "0020-api") == (False, "no taster file")
+        taste = lambda r, line: open(os.path.join(orders, "0020-api", f"taster-{r}.md"), "w").write(line + "\nQ1 · ...\n")
+        taste(1, "facts: 2 · decisions: 0")
+        assert dry_run(t, "0020-api") == (False, "taster-1: facts: 2 · decisions: 0")
+        taste(2, "facts: 0 · decisions: 0")
+        assert dry_run(t, "0020-api")[0]
+        taste(2, "facts: 1 · decisions: 1"); taste(3, "facts: 1 · decisions: 0")
+        assert dry_run(t, "0020-api")[0]                                                 # 3 rounds: the loop ends
     print("selftest ok")
 
 
@@ -515,6 +540,10 @@ def main(argv):
         if len(argv) == 4 and argv[1] == "round":
             ok, n = fix_round(argv[2], argv[3])
             print(f"fix round {n}: " + ("go" if ok else f"refused, past the cap of {MAX_ROUNDS}: stop and bring the owner a re-spec"))
+            return 0 if ok else 1
+        if len(argv) == 4 and argv[1] == "dry-run":
+            ok, why = dry_run(argv[2], argv[3])
+            print(("tasted: " if ok else "not tasted, never dispatch it: ") + why)
             return 0 if ok else 1
         if len(argv) >= 5 and argv[1] == "status":
             if set_status(argv[2], argv[3], " ".join(argv[4:])):

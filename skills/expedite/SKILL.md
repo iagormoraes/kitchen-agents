@@ -43,6 +43,9 @@ evidence, not only summaries.
 - **An owner ticket** (`Station: owner`) is never dispatched to an agent. When its blockers are
   done, run `kitchen:line` with the owner, while agent tickets keep cooking. Its review and pass
   are the same as any station's.
+- **No ticket cooks untasted**, a ticket that is its own spec (a bug, an issue) included:
+  `python3 $KITCHEN/scripts/handoff.py dry-run $KITCHEN_HOME <id>` exit 1 means run the taster
+  first (`mise-en-place` §4).
 - Then dispatch every ticket whose `Blocked by` is done, in parallel, in the background:
   `Agent` with `subagent_type: kitchen:station`, `run_in_background: true`. The prompt is only the ticket's
   absolute path and "read it in full and follow it". Everything else is in the ticket.

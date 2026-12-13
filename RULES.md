@@ -428,7 +428,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | The ownership check works in an empty repo | falls back to the ticket's branch; `test-ownership-check.sh` |
 | Tools and proofs never run in the owner's folder | text only: `expedite` uses detached worktrees and stops if one can't be made |
 | Data loss is Act on | text only: `templates/verdict.md`, `agents/reviewer.md` |
-| Tickets need no questions | taster dry run in `mise-en-place`, zero questions to dispatch |
+| Tickets need no questions | taster dry run in `mise-en-place`; `handoff.py dry-run` refuses to dispatch a ticket with no taster file, or with questions left before round 3; its `--selftest` |
 | Taster never edits | `agents/taster.md` tools: Read, Grep, Glob only |
 | Reviewer never edits code | text only (it needs Bash to re-run checks and Write for the verdict) |
 | A stalled station is replaced | `scripts/watchdog.sh`, run every 5 minutes by the plugin monitor (`monitors/monitors.json` → `scripts/watch-orders.sh`); interrupted stations listed at session start; `scripts/test-watch-orders.sh`, `scripts/test-session-start.sh` |
