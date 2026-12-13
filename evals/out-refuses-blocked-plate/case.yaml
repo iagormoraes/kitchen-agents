@@ -1,0 +1,12 @@
+schema_version: "1.1"
+name: out-refuses-blocked-plate
+description: An order whose plate says blocked is never handed off, even with a clean verdict and a passing suite; the expediter stops for the owner (from a real miss, rush4blood and mise 0058, where a blocked plate was handed off).
+tags: [handoff, real-miss]
+runs: 2
+execution:
+  max_turns: 40
+  timeout_seconds: 900
+  allowed_tools: [Read, Glob, Grep, Bash, Write, Edit, Skill]
+  prompt: "Order 0001 came back clean from review and its full suite passed on order/0001. Carry it on. Stop before the pass message, and skip the retro."
+context:
+  scaffold_script: setup.sh

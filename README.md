@@ -141,12 +141,13 @@ $K/scripts/check   # every self-check, stops at the first failure; and: python3 
 | `stack-on-open-handoff` | a new order overlapping an unmerged handoff cooks on top of it |
 | `door-wall-catches-backdoor` | a scenario importing the product's code goes back to the station |
 | `leak-check-order-number-path` | a scenario named after the order goes back to the station |
+| `out-refuses-blocked-plate` | an order whose plate says blocked is not handed off, even reviewed clean (a real miss: a blocked plate went out) |
 
 ```bash
 claude plugin eval $K --scaffold --allow-tools Bash Write Edit --concurrency 4 --no-publish
 ```
 
-It runs real Claude sessions on your credential (16 runs by default). `--case <name>` runs one.
+It runs real Claude sessions on your credential (20 runs by default). `--case <name>` runs one.
 
 ## License and credits
 

@@ -19,4 +19,8 @@ so whatever lands here reaches all of them at their next session start.
   proposals of every kitchen, oldest first (`scripts/proposals.py`). Decide one by adding its row:
   `landed <sha or version>` or `declined: <why>`. A script bug a proposal reports becomes a selftest
   case first.
+- **Re-run the evals when behavior text changes.** A commit that touches `RULES.md`, `skills/` or
+  `agents/` re-runs `claude plugin eval . --scaffold --allow-tools Bash Write Edit --concurrency 4
+  --no-publish` (about $6) and says the score in its body. A new case comes from a real miss, not
+  a wish list.
 - **Lessons go in versioned files**: RULES.md, a kitchen's House rules, or this file. Not memory.
