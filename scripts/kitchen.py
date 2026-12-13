@@ -11,7 +11,8 @@
                               kitchen covers (a project session never changes the plugin), and (2) on
                               a path an active owner ticket owns (the owner cooks it). For Bash, it
                               denies a destructive command that names one of the kitchen's Owner
-                              resources (kitchen.md "## Owner resources")
+                              resources (kitchen.md "## Owner resources"), and from a kitchen:* agent
+                              (agent_type in the hook input) a push, pull request or release
                               A free session (KITCHEN_ROLE=free, set by whatever starts the session) is also denied every
                               kitchen:* skill and agent, any Edit/Write in its kitchen home, and a shell
                               command that names the home and writes
@@ -238,12 +239,31 @@ def guard_free(event):
     }}
 
 
+# ponytail: a word list, not a parser: it stops an agent's mistake, not a push hidden in a script
+SHIP = re.compile(r"(?:^|[\s;|&(`])(?:git(?:\s+-\S+(?:\s+(?!push\b)\S+)?)*\s+push|gh\s+pr\s+(?:create|merge|ready)|gh\s+release\s+create)\b")
+
+
+def guard_ship(event):
+    """A kitchen agent (station, reviewer, adversary, taster) never pushes, opens or merges a pull
+    request, or releases: shipping is the project's flow, run from the main session."""
+    who = str(event.get("agent_type") or "")
+    if not who.startswith("kitchen:") or not SHIP.search((event.get("tool_input") or {}).get("command") or ""):
+        return None
+    return {"hookSpecificOutput": {
+        "hookEventName": "PreToolUse",
+        "permissionDecision": "deny",
+        "permissionDecisionReason": (
+            f"{who} never pushes, opens or merges a pull request, or releases: the kitchen hands off a "
+            "branch and the project's own flow ships it. Commit on your branch and report in the plate."),
+    }}
+
+
 def guard(event):
     free = guard_free(event)
     if free:
         return free
     if event.get("tool_name") == "Bash":
-        return guard_command(event)
+        return guard_ship(event) or guard_command(event)
     if event.get("tool_name") not in ("Edit", "Write", "MultiEdit", "NotebookEdit"):
         return None
     ti = event.get("tool_input") or {}
@@ -345,6 +365,17 @@ def selftest():
     assert not denied("docker compose -p shop-app-ops-0003 down -v")       # a station's own stack
     assert not denied("docker compose -p shop-app ps")                     # not destructive
     assert not denied("rm -rf /tmp/scratch/shop-app-check")                # not an owner name
+    # a kitchen agent never ships: push, pull request, release are the project's flow, from the main session
+    agent = lambda c, a="kitchen:station": guard({"tool_name": "Bash", "tool_input": {"command": c}, "cwd": repo, "agent_type": a})
+    agent_denied = lambda *x: ((agent(*x) or {}).get("hookSpecificOutput") or {}).get("permissionDecision") == "deny"
+    assert agent_denied("git push origin feat/0003-api")
+    assert agent_denied("cd /x && git -C /y push")
+    assert agent_denied("gh pr create --fill", "kitchen:reviewer")
+    assert agent_denied("gh release create v1")
+    assert not agent_denied("git merge main")                              # the station's own branch
+    assert not agent_denied("git status; git log --oneline")
+    assert not agent_denied("git push origin main", "general-purpose")     # the project's own agents
+    assert not denied("git push origin main")                              # the main session ships
     # cooking: a ticket with a live worktree and no done plate is cooking; a done plate is not
     wt = os.path.join(t, "wt-0003"); os.makedirs(wt)
     o3 = os.path.join(home, "orders", "0003-api"); os.makedirs(o3)
