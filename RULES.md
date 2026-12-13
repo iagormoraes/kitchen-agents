@@ -216,7 +216,7 @@ branch, never opens a pull request.
   `untasted` (landed, the owner let it go); `waiting` until then. **An order is finished only once
   it has landed with a verdict, its retro and its spec `handed off`**: until then the brief lists it
   (`handoff.py unfinished`), since the project's merge is the one moment every order passes. A plate
-  not `done` (blocked, paused) is never handed off (`handoff.py ready`). **A handed-off branch is never rewritten:** changes become the next order,
+  not `done` (blocked, paused), or with no reviewer verdict, is never handed off (`handoff.py ready`). **A handed-off branch is never rewritten:** changes become the next order,
   stacked on it. A rejected handoff is no longer open, so nothing stacks on it; dropping its branch
   is the project's.
 - **A delivered order leaves nothing behind.** In the first session after all of an order's
@@ -416,7 +416,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | No kitchen word or spec id in the product | `scripts/leak-check.py --spec`: by the station before hand-back, by the expediter on every branch before review, `--all` on the whole product before every handoff (catches what earlier orders left), `--message` on the handoff commit message, branch name and summary; new file paths too (an order number in a scenario name); `scripts/test-leak-check.sh` |
 | Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked, floored, conflicting and squash-merged branches |
 | A new session knows the open handoffs and their verdicts | `handoff.py open` in the session-start brief; `scripts/test-session-start.sh` (listed while open, gone once squash-merged); `handoff.py --selftest` (the verdict shown, a rejected handoff dropped and never stacked on) |
-| A plate not `done` is never handed off; a landed order is listed until it has a verdict, a retro and its spec `handed off`; a spec's Status is never set by hand | `handoff.py ready`, `unfinished` and `status`; their `--selftest` (a blocked plate handed off with `none`, a catch-up retro, `untasted`) and `scripts/test-session-start.sh` |
+| A plate not `done` or not reviewed is never handed off; a landed order is listed until it has a verdict, a retro and its spec `handed off`; a spec's Status is never set by hand | `handoff.py ready`, `unfinished` and `status`; their `--selftest` (a blocked plate handed off with `none`, a catch-up retro, `untasted`) and `scripts/test-session-start.sh` |
 | A merged order leaves no evidence, logs, media or worktrees behind | `handoff.py clean`, run by the session-start hook; its `--selftest` (nothing removed while open, paperwork kept, a branch deleted on merge still seen through its commit) and `scripts/test-session-start.sh` |
 | The kitchen never pushes or merges | text only: `expedite` §5 has no push or merge step; `agents/station.md` Never |
 | At most 2 fix rounds per ticket | `handoff.py round` before each round (`expedite` §4); its `--selftest` |

@@ -147,7 +147,7 @@ handoff, never filed as Consider.
 A clean order is handed off **without waiting for the owner**. The pass comes after, on the
 handoff branch itself, so the owner tastes exactly what the project's flow may already be
 shipping. **First, `python3 $KITCHEN/scripts/handoff.py ready $KITCHEN_HOME <NNNN>`**: exit 1 names
-each plate that does not say `done` (blocked, paused). Such an order is never handed off: it is a
+each plate that does not say `done` (blocked, paused) or has no verdict beside it. Such an order is never handed off: it is a
 stop for the owner (for an order approved in advance, park it). For each repo touched, build the handoff branch **without touching the owner's folder**:
 
 1. Name it for the product (`invoice-export`), from the spec's goal. Write the commit message

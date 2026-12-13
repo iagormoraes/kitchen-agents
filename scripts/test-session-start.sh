@@ -47,7 +47,7 @@ git -C "$r" switch -q -c invoice-export; echo b > "$r/b"; git -C "$r" add .; git
 printf '\n| Repo | Absolute path | Default branch |\n| --- | --- | --- |\n| shop | `%s` | `main` |\n' "$r" >> "$t/kitchens/game/kitchen.md"
 mkdir -p "$t/kitchens/game/orders/0005-handoff/shop"; echo invoice-export > "$t/kitchens/game/orders/0005-handoff/shop/branch"
 mkdir -p "$t/kitchens/game/orders/0005-web/evidence"; echo png > "$t/kitchens/game/orders/0005-web/evidence/shot.png"
-printf -- '- **Status:** done\n' > "$t/kitchens/game/orders/0005-web/plate.md"
+printf -- '- **Status:** done\n' > "$t/kitchens/game/orders/0005-web/plate.md"; echo v > "$t/kitchens/game/orders/0005-web/verdict-a.md"
 expect "$t/ws"            "shop: invoice-export on main"
 [ -f "$t/kitchens/game/orders/0005-web/evidence/shot.png" ] || { echo "FAIL: evidence of an open order was removed"; exit 1; }
 git -C "$r" merge -q --squash invoice-export >/dev/null; git -C "$r" commit -qm "Export invoices"

@@ -49,8 +49,8 @@ it, so an order is cleaned in the first session after its merge.
 A handoff records its commit in `.../<repo name>/commit` too: a project that deletes the branch
 on merge (`gh pr merge -d`) leaves the commit, so landing is still seen.
 
-`ready` exits 1, naming each, when a plate of the order does not say `done` (blocked, paused): the
-out step never hands such an order off.
+`ready` exits 1, naming each, when a plate of the order does not say `done` (blocked, paused) or
+has no reviewer verdict beside it: the out step never hands such an order off.
 
 `unfinished` lists each landed order (one `clean` marked) still missing the owner's verdict (or,
 with no verdict or `none`, handed off with a plate not done), its retro (`retro/<NNNN>*.md`, or
@@ -275,13 +275,16 @@ STATUSES = ("draft", "approved", "parked", "handed off", "rejected")
 
 
 def ready(home, number):
-    """(True, []) when every plate of the order says done; else (False, ['<folder>: <status>'])."""
+    """(True, []) when every plate of the order says done and has a verdict beside it;
+    else (False, ['<folder>: <status, or no review>'])."""
     import re
     bad = []
     for p in sorted(glob.glob(os.path.join(home, "orders", f"{number}-*", "plate.md"))):
         m = re.search(r"\*\*Status:\*\*\s*`?([a-z]+)", open(p).read())
         if not m or m.group(1) != "done":
             bad.append(f"{os.path.basename(os.path.dirname(p))}: {m.group(1) if m else 'no status'}")
+        elif not glob.glob(os.path.join(os.path.dirname(p), "verdict-*.md")):
+            bad.append(f"{os.path.basename(os.path.dirname(p))}: no review")
     return not bad, bad
 
 
@@ -471,6 +474,8 @@ def selftest():
         open(os.path.join(orders, "0002-handoff", "tasted"), "w").write("untasted\n")       # the owner said so
         assert [l.split(":")[0] for l in unfinished(t)] == ["- 0001", "- 0009"], unfinished(t)
         open(os.path.join(orders, "0002-web", "plate.md"), "w").write("- **Status:** done (fix round 2)\n")
+        assert ready(t, "0002") == (False, ["0002-web: no review"])                      # never reviewed
+        open(os.path.join(orders, "0002-web", "verdict-abc.md"), "w").write("v")
         assert ready(t, "0002") == (True, [])
         # kit proposals (uzumaki, 2026-12-01/09/11): the kitchen names the repo apart from its folder,
         # a ticket's Owns are absolute paths in a worktree not cut yet, an attack leaves a dangling link
