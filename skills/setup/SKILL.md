@@ -67,5 +67,7 @@ mkdir -p "$H/stations/<station>/tools" && git -C "$H/stations/<station>/tools" i
 - `python3 -I $KITCHEN/scripts/kitchen.py check $H` passes: every repo in `kitchen.md` is under the
   root. Run it **before** the setup commit; a failure means step 1 or 2 is wrong, not the check.
 - `CLAUDE_PROJECT_DIR=<root> sh $KITCHEN/scripts/session-start.sh | head -3` names this kitchen.
+- Tell the owner to set `"autoMemoryEnabled": false` in `~/.claude/settings.json`: the kitchen keeps
+  its rules in House rules and the project's docs, never in Claude's session memory.
 - Tell the owner the kitchen path, the stations, and what each can prove today. The hook loads the
   kitchen in every new session in the root or below it. In this session, continue with `grill`.

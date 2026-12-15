@@ -52,7 +52,8 @@ and delete the weaker form. Never stack a second lesson on the first.
 | **Project** | facts about the product that anyone working on it needs, kitchen or not: how to set up, build, run, test or deploy it, a device or toolchain gotcha, a test it should have | the project's own docs (its `CLAUDE.md`, `README` or `docs/`) or its test suite, in product words: step 5 hands them off |
 | **Plugin** | a lesson every kitchen would need | `$KITCHEN_HOME/retro/kit-proposals.md` (miss, evidence, proposed change, proof it fails on the real case), for the plugin's maintainer; never applied to the plugin |
 
-A project fact never goes in a station profile: a coworker, another machine or a session without
+A lesson or an owner rule never goes in Claude's session memory (`~/.claude/projects/*/memory/`):
+only the levels above are read by the next session and by stations. A project fact never goes in a station profile: a coworker, another machine or a session without
 the kitchen would never see it. Most retros have no project lesson at all.
 
 For each kitchen lesson, the earliest step that could have stopped it. Use the strongest fix that

@@ -8,7 +8,9 @@
                               station's repo must be under the root, or the hook never finds the kitchen)
     kitchen.py guard          PreToolUse hook: stdin is the hook JSON. Denies Edit/Write/MultiEdit/
                               NotebookEdit (1) inside the kitchen plugin itself, from a session a
-                              kitchen covers (a project session never changes the plugin), and (2) on
+                              kitchen covers (a project session never changes the plugin), (2) in
+                              Claude's session memory (~/.claude/projects/*/memory/) from such a
+                              session (a rule lives in House rules or the project's docs), and (3) on
                               a path an active owner ticket owns (the owner cooks it). For Bash, it
                               denies a destructive command that names one of the kitchen's Owner
                               resources (kitchen.md "## Owner resources"), and from a kitchen:* agent
@@ -285,6 +287,17 @@ def guard(event):
                 f"{session_kitchen[0]}/kitchen.md, and a lesson for every project in "
                 f"{session_kitchen[0]}/retro/kit-proposals.md for the plugin's maintainer."),
         }}
+    if session_kitchen and fnmatch.fnmatch(path, "*/.claude/projects/*/memory/*"):
+        return {"hookSpecificOutput": {
+            "hookEventName": "PreToolUse",
+            "permissionDecision": "deny",
+            "permissionDecisionReason": (
+                f"{path} is Claude's session memory: per machine, unreviewed, unseen by stations. "
+                "Put a rule about how the kitchen works in the House rules of "
+                f"{session_kitchen[0]}/kitchen.md, a fact about the product in the project's own "
+                f"CLAUDE.md or docs/, and a lesson for every kitchen in "
+                f"{session_kitchen[0]}/retro/kit-proposals.md."),
+        }}
     k = find_kitchen(os.path.dirname(path)) or session_kitchen
     if not k:
         return None
@@ -353,6 +366,11 @@ def selftest():
     assert kit_edit(KIT) is None                                                 # working on the plugin
     assert kit_edit(os.path.join(t, "elsewhere")) is None                        # no kitchen covers it
     KIT = kit_before
+    # Claude's session memory: never where a kitchen keeps a rule (mise, 2026-12-15)
+    mem = lambda cwd: guard({"tool_name": "Write", "tool_input": {"file_path": os.path.join(
+        t, ".claude", "projects", "-app", "memory", "rule.md")}, "cwd": cwd})
+    assert "House rules" in mem(repo)["hookSpecificOutput"]["permissionDecisionReason"]
+    assert mem(os.path.join(t, "elsewhere")) is None                             # no kitchen covers it
     # Bash: a destructive command naming an owner resource is denied; the station's own names pass
     open(os.path.join(home, "kitchen.md"), "a").write(
         "\n## Owner resources\n\n- **Names:** `shop-app`, `shop-app_*`\n- **Folders:** `~/data/owner-app`\n")

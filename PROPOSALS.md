@@ -13,3 +13,4 @@ oldest first, when a session opens in this repo. The title is the proposal's `##
 | uzumaki | `handoff.py base` misses handoffs when the repo name differs from its folder (2026-12-01) | landed 0.18.2 |
 | uzumaki | 2026-12-09 · handoff.py clean crashes on a dangling symlink | landed 0.18.2 |
 | uzumaki | 2026-12-11 · `handoff.py base` misses overlaps when a ticket's Owns are absolute paths | landed 0.18.2 |
+| mise | 2026-12-15 · agents save the owner's rules to Claude's session memory, not the source of truth | landed 0.23.0 |

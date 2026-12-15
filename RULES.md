@@ -38,7 +38,8 @@ kitchen, and a project inside a workspace may have a kitchen of its own.
 The kitchen repo and the tools repos are local. Never add a remote unless the owner asks. Only the
 expediter commits in the kitchen repo; only the owning station commits in its tools repo.
 
-**A kitchen never changes the plugin.** Its lessons about how the kitchen works go in its own
+**A kitchen never changes the plugin, and never keeps a rule in Claude's session memory**
+(`~/.claude/projects/*/memory/`: per machine, unreviewed, unseen by stations). Its lessons and the owner's rules about how the kitchen works go in its own
 home: **House rules** in `kitchen.md` (grill questions, spec fields, checks, leak-check allows),
 kitchen-only gotchas in station profiles, checks in station tools. Its lessons about the product
 (how to set it up, build, run or test it, a device or toolchain gotcha) go in the project's own
@@ -412,7 +413,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | The kitchen never destroys the owner's resources | `kitchen.md` Owner resources; the guard hook (`scripts/kitchen.py guard`) refuses destructive commands naming them; each station tool's `--selftest` proves its own refusal (a hook can't see inside a script); `scripts/test-owner-guard.sh` |
 | Owner command defaults work on the owner's machine | grill line 15 checks each default is free; `expedite` runs each owner command once with no argument before the pass |
 | The product never knows about the kitchen; owner commands need no argument | `agents/taster.md` and the verdict's "Kitchen leak" and "Owner commands" lenses; the expediter reads every product diff for kitchen terms before the review |
-| A project session never changes the plugin | the guard hook (`scripts/kitchen.py guard`) denies edits inside the plugin from any session a kitchen covers; `scripts/test-owner-guard.sh` |
+| A project session never changes the plugin or writes Claude's session memory | the guard hook (`scripts/kitchen.py guard`) denies edits inside the plugin and in `~/.claude/projects/*/memory/` from any session a kitchen covers (Bash writes: text only); `scripts/test-owner-guard.sh` |
 | Every change to the attack surface is attacked before merge | `kitchen:adversary` writes `attack-<sha>.md` in one sweep of at most 30 minutes; every proven finding goes to the owner with its run, never a round. Replayed blind on 4 real bugs a reviewer had caught: found 3 (2026-11-08); the miss, a two-step stored-input delete, became an attack class |
 | No kitchen word or spec id in the product | `scripts/leak-check.py --spec`: by the station before hand-back, by the expediter on every branch before review, `--all` on the whole product before every handoff (catches what earlier orders left), `--message` on the handoff commit message, branch name and summary; new file paths too (an order number in a scenario name); `scripts/test-leak-check.sh` |
 | Open orders never collide; a handoff names its base | `scripts/handoff.py base` before worktrees are cut, `handoff.py landed` to close an order; its `--selftest` builds real stacked, floored, conflicting and squash-merged branches |
