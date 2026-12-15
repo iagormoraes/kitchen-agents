@@ -8,6 +8,8 @@
     python3 handoff.py ready <KITCHEN_HOME> <NNNN>
     python3 handoff.py unfinished <KITCHEN_HOME>
     python3 handoff.py round <KITCHEN_HOME> <ticket id>
+    python3 handoff.py review <KITCHEN_HOME> <ticket id>
+    python3 handoff.py attack <KITCHEN_HOME> <ticket id> [recheck]
     python3 handoff.py dry-run <KITCHEN_HOME> <ticket id>
     python3 handoff.py status <KITCHEN_HOME> <NNNN> <draft|approved|parked|handed off|rejected>
     python3 handoff.py --selftest
@@ -60,6 +62,10 @@ lets go without tasting.
 
 `round` exits 1 when the ticket's next fix round would pass the cap of 2 (it counts the
 verdicts: the first review plus one per round), so the expediter stops and brings a re-spec.
+The station runs it too, before a fix run, and parks when refused. `review` exits 1 once the
+ticket has MAX_ROUNDS + 1 verdicts (the reviewer writes no more); `attack` exits 1 once it has an
+`attack-*.md` (one attack per order), and `attack ... recheck` once it has a `recheck-*.md` or no
+attack yet. Each agent runs its own check, so a limit holds whatever the expediter does.
 
 `dry-run` exits 1 unless the ticket's last `taster-<round>.md` starts `facts: 0 · decisions: 0`
 or it had 3 rounds: no ticket is dispatched untasted, the ticket that is its own spec included.
@@ -298,6 +304,25 @@ def fix_round(home, ticket_id):
     return n <= MAX_ROUNDS, n
 
 
+def review_allowed(home, ticket_id):
+    """(allowed, verdicts so far). The first review plus one per fix round: MAX_ROUNDS + 1 in all."""
+    n = len(glob.glob(os.path.join(home, "orders", ticket_id, "verdict-*.md")))
+    return n < MAX_ROUNDS + 1, n
+
+
+def attack_allowed(home, ticket_id, recheck=False):
+    """(allowed, the file that decides it). One attack per order; then at most one re-check of its
+    findings (`recheck-<sha>.md`), never before the attack."""
+    first = lambda pat: (sorted(glob.glob(os.path.join(home, "orders", ticket_id, pat))) or [None])[0]
+    attack = first("attack-*.md")
+    if not recheck:
+        return attack is None, attack and os.path.basename(attack)
+    done = first("recheck-*.md")
+    if done:
+        return False, os.path.basename(done)
+    return attack is not None, attack and os.path.basename(attack)
+
+
 def dry_run(home, ticket_id):
     """(True, last line) when the ticket's last taster round asked nothing or it had 3 rounds;
     else (False, why)."""
@@ -500,6 +525,18 @@ def selftest():
             assert fix_round(t, "0020-api")[0]
         open(os.path.join(orders, "0020-api", "verdict-ccc.md"), "w").write("v")
         assert fix_round(t, "0020-api") == (False, 3)
+        # the agents check for themselves: a fourth review and a second attack are refused
+        assert review_allowed(t, "0020-api") == (False, 3)
+        os.remove(os.path.join(orders, "0020-api", "verdict-ccc.md"))
+        assert review_allowed(t, "0020-api") == (True, 2)
+        assert attack_allowed(t, "0020-api") == (True, None)
+        assert attack_allowed(t, "0020-api", recheck=True) == (False, None)                # nothing to re-check yet
+        open(os.path.join(orders, "0020-api", "attack-aaa.md"), "w").write("a")
+        assert attack_allowed(t, "0020-api") == (False, "attack-aaa.md")
+        assert attack_allowed(t, "0020-api", recheck=True) == (True, "attack-aaa.md")
+        open(os.path.join(orders, "0020-api", "recheck-ccc.md"), "w").write("r")
+        assert attack_allowed(t, "0020-api", recheck=True) == (False, "recheck-ccc.md")    # one re-check only
+        assert main(["h", "attack", t, "0020-api"]) == 1 and main(["h", "review", t, "0020-api"]) == 0
         # a ticket cooks only once the taster has nothing left to ask, or after its 3 rounds
         assert dry_run(t, "0020-api") == (False, "no taster file")
         taste = lambda r, line: open(os.path.join(orders, "0020-api", f"taster-{r}.md"), "w").write(line + "\nQ1 · ...\n")
@@ -544,7 +581,21 @@ def main(argv):
             return 0 if ok else 1
         if len(argv) == 4 and argv[1] == "round":
             ok, n = fix_round(argv[2], argv[3])
-            print(f"fix round {n}: " + ("go" if ok else f"refused, past the cap of {MAX_ROUNDS}: stop and bring the owner a re-spec"))
+            print(f"fix round {n}: go" if ok else f"refused: fix rounds used up ({n - 1} of {MAX_ROUNDS}), the order parks for a re-spec")
+            return 0 if ok else 1
+        if len(argv) == 4 and argv[1] == "review":
+            ok, n = review_allowed(argv[2], argv[3])
+            print(f"review {n + 1}: go" if ok else f"refused: review limit reached ({n} verdicts), the order parks")
+            return 0 if ok else 1
+        if len(argv) in (4, 5) and argv[1] == "attack" and argv[4:] in ([], ["recheck"]):
+            recheck = len(argv) == 5
+            ok, f = attack_allowed(argv[2], argv[3], recheck)
+            if ok:
+                print(f"re-check of {f}: go, confirm its findings only" if recheck else "attack: go")
+            elif recheck:
+                print(f"refused: one re-check per order, already done ({f})" if f and f.startswith("recheck-") else "refused: no attack to re-check")
+            else:
+                print(f"refused: one attack per order, already done ({f})")
             return 0 if ok else 1
         if len(argv) == 4 and argv[1] == "dry-run":
             ok, why = dry_run(argv[2], argv[3])

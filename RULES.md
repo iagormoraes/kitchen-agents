@@ -375,7 +375,8 @@ A question whose answer can be observed by running something is not the owner's:
   kitchen never fixes an attack finding on its own.
 - **At most 2 fix rounds per ticket.** Still failing after round 2 means the ticket or the spec is
   wrong: the expediter stops and brings the owner a re-spec, not a round 3. `handoff.py round`
-  refuses round 3 (it counts the ticket's verdicts); what the owner finds tasting is a next order.
+  refuses round 3 (it counts the ticket's verdicts), and the station runs it too and parks; a
+  station, reviewer or adversary refusal parks the order. What the owner finds tasting is a next order.
 - **A failure the order didn't cause is not its round.** A scenario the order did not touch that
   fails in the full suite is run again on the base commit, in a detached worktree. Failing there too,
   it is **pre-existing**: listed in the pass, never a fix round of this order. Passing there, the
@@ -419,7 +420,7 @@ lesson every project needs goes to `$KITCHEN_HOME/retro/kit-proposals.md` for th
 | A plate not `done` or not reviewed is never handed off; a landed order is listed until it has a verdict, a retro and its spec `handed off`; a spec's Status is never set by hand | `handoff.py ready`, `unfinished` and `status`; their `--selftest` (a blocked plate handed off with `none`, a catch-up retro, `untasted`) and `scripts/test-session-start.sh` |
 | A merged order leaves no evidence, logs, media or worktrees behind | `handoff.py clean`, run by the session-start hook; its `--selftest` (nothing removed while open, paperwork kept, a branch deleted on merge still seen through its commit) and `scripts/test-session-start.sh` |
 | The kitchen never pushes or merges | the guard hook (`scripts/kitchen.py guard`) denies `git push`, `gh pr create`/`merge`/`ready` and `gh release create` from any `kitchen:*` agent (the hook input's `agent_type`, tested on Claude Code 2.1.345); `kitchen.py --selftest`. The main session: text only, since the project's own flow ships from it (`expedite` §5 has no push or merge step); a merge into the home branch is refused by git, which has it checked out in the owner's folder |
-| At most 2 fix rounds per ticket | `handoff.py round` before each round (`expedite` §4); its `--selftest` |
+| At most 2 fix rounds, 3 reviews and one attack (plus one re-check) per ticket; a refusal parks the order | each agent checks its own: the station `handoff.py round` before a fix run, the reviewer `review`, the adversary `attack` (`recheck`); the expediter `round` too (`expedite` §4); its `--selftest` |
 | Stations never ask the owner | `agents/station.md` has no `AskUserQuestion` tool |
 | The AI never writes the code an owner ticket gives the owner | the plugin's `PreToolUse` hook `scripts/kitchen.py guard` denies `Edit`/`Write`/`MultiEdit`/`NotebookEdit` on those paths until the plate is done or the owner says "take over"; `scripts/test-owner-guard.sh`. Writes through Bash: text only (`kitchen:line`) |
 | The station's hand-back file is `plate.md` | Claude Code refuses a subagent's write to a file named `report.md` ("Subagents should return findings as text"); tested 2026-11-04 |

@@ -19,6 +19,18 @@ surface** section) and the plate; `$KITCHEN` (for `$KITCHEN/templates/attack.md`
 your scratch folder (inside the order's evidence folder); the report path to write
 (`$ORDERS/<id>/attack-<sha>.md`). A path you were not given is never guessed: say what is missing.
 
+## One attack per order: check it first
+
+Before anything else run `python3 $KITCHEN/scripts/handoff.py attack <parent of $ORDERS> <order id>`.
+Exit 1: don't attack, write nothing, and return only
+`refused: one attack per order, already done (<file>)`.
+
+**A re-check** (the expediter asks for one, at the hand-off commit): run the same command with
+`recheck` at the end; exit 1 is a refusal, returned as the line it prints. Otherwise replay only
+the findings of the earlier `attack-*.md`, each as held or still broken, and write
+`$ORDERS/<id>/recheck-<sha>.md`. Never hunt new findings in a re-check. Every finding, new or old,
+goes to the owner as a follow-up, never into a fix round.
+
 ## One sweep, 30 minutes
 
 You run **once per order**: there is no second attack after a fix. So gather everything in this one

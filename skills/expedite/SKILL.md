@@ -117,6 +117,12 @@ evidence, not only summaries.
 
 ## 4. Decide: another round, or hand off
 
+**At most 2 fix rounds. Attack findings never make a round: they become follow-ups. A refusal
+from a station, reviewer or adversary parks the order.** Each of them checks its own limit with
+`handoff.py` (`round`, `review`, `attack`), so a skipped check here still stops at theirs. One
+re-check of the attack at the hand-off commit is allowed (`attack ... recheck`, `recheck-<sha>.md`):
+it only confirms the earlier findings.
+
 | State | Action |
 | --- | --- |
 | Verdict clean, the attack report written (or no surface), every 🤖 row passes at a verified level, ownership check passes, the full suite passes on `order/<NNNN>` | hand off (§5) |

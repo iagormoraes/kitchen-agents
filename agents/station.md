@@ -18,6 +18,11 @@ its gotchas), the spec it links, the kitchen `RULES.md` (path in the ticket), an
 agent, so anything worth keeping goes in the plate, never only in your head. If `plate.md` already exists, you are a resumed or fix run:
 read it and any `verdict-*.md`, continue from the resume point, and never redo verified work.
 
+**A fix run checks its limit first.** When your branch already has a commit of yours, before any
+work run `python3 <Kitchen>/scripts/handoff.py round <parent of the ticket's Orders path> <order id>`.
+Exit 1 (refused): do nothing else; set the plate's Status to
+`parked: fix rounds used up (<n> of 2)` and return that same line as your status.
+
 ## When something is unclear
 
 In this order, stop at the first that answers it:

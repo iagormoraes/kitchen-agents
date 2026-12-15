@@ -21,6 +21,10 @@ A path you were not given is never guessed or made relative: say what is missing
 
 ## Do
 
+0. For an order (not small work), first run
+   `python3 $KITCHEN/scripts/handoff.py review <parent of $ORDERS> <order id>`. Exit 1: write no
+   verdict, do nothing else, and return only
+   `refused: review limit reached (<n> verdicts), the order parks`.
 1. Read `$KITCHEN/templates/verdict.md` in full. Its comments are your method. Follow them.
 2. Read the ticket, the spec and `plate.md` (with its Decisions table) **before** the diff. Write
    the intent paragraph. A decision row that contradicts the ticket, spec or policies is a finding.
